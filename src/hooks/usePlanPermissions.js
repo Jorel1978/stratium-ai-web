@@ -1,6 +1,13 @@
 // src/hooks/usePlanPermissions.js
 import { useMemo } from 'react';
-import { obtenerPermisos, puedeAcceder, getTextoFuncionalidad } from '../config/permisos';
+import { 
+  obtenerPermisos, 
+  puedeAcceder, 
+  getTextoFuncionalidad,
+  obtenerReportesDisponibles,
+  obtenerLimiteMensualReportes,
+  requiereReporteConsolidado
+} from '../config/permisos';
 import { useTranslation } from './useTranslation';
 
 export const usePlanPermissions = (usuarioActual) => {
@@ -15,6 +22,31 @@ export const usePlanPermissions = (usuarioActual) => {
   }, [usuarioActual?.plan]);
   
   const permisos = useMemo(() => obtenerPermisos(plan), [plan]);
+  
+  // ✅ NUEVO: Obtener reportes disponibles según el plan
+  const reportesDisponibles = useMemo(() => {
+    const reportes = obtenerReportesDisponibles(plan);
+    // Si es starter, devolver 'todos' para que vea todo el catálogo
+    if (plan === 'starter') return 'todos';
+    // Para otros planes, devolver los IDs de los reportes
+    return reportes.map(r => r.id);
+  }, [plan]);
+  
+  // ✅ NUEVO: Obtener límite mensual de reportes
+  const limiteMensual = useMemo(() => {
+    return obtenerLimiteMensualReportes(plan);
+  }, [plan]);
+  
+  // ✅ NUEVO: Saber si el plan requiere reporte consolidado (Starter)
+  const esConsolidado = useMemo(() => {
+    return requiereReporteConsolidado(plan);
+  }, [plan]);
+  
+  // ✅ NUEVO: Función para verificar si puede generar un reporte
+  const puedeGenerarReporte = (reportesUsadosEsteMes) => {
+    if (limiteMensual === 'unlimited') return true;
+    return reportesUsadosEsteMes < limiteMensual;
+  };
   
   const puede = (funcionalidad) => {
     return puedeAcceder(plan, funcionalidad, lang);
@@ -46,6 +78,10 @@ export const usePlanPermissions = (usuarioActual) => {
   return {
     plan,
     permisos,
+    reportesDisponibles,   // ✅ NUEVO
+    limiteMensual,         // ✅ NUEVO
+    esConsolidado,         // ✅ NUEVO
+    puedeGenerarReporte,   // ✅ NUEVO
     puede,
     getTexto,
     getLimite,

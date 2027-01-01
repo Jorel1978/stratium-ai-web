@@ -1,171 +1,203 @@
-import React, { useState } from 'react';
+// src/services/mercadopago.js
+const PUBLIC_KEY = 'TEST-f8557a31-daf6-40f9-b9ef-95990878ee8e';
 
-const CheckoutMercadoPago = ({ plan, userEmail, userId, moneda, onSuccess, onError, onClose }) => {
-  const [loading, setLoading] = useState(false);
+// API gratuita para obtener TRM (Tasa Representativa del Mercado) - Sin tokens, sin límites estrictos
+const TRM_API_URL = 'https://open.er-api.com/v6/latest/USD';
 
-  // ✅ PLANES DE PAGO (Starter es gratuito, no se paga)
-  const planData = {
-    pro: { title: 'STRATIUM GLOBAL AI - Plan Pro', priceCOP: 79900, priceUSD: 29.99 },
-    business: { title: 'STRATIUM GLOBAL AI - Plan Business', priceCOP: 199900, priceUSD: 79.99 },
-    elite: { title: 'STRATIUM GLOBAL AI - Plan Elite', priceCOP: 499900, priceUSD: 199.99 }
-  };
+// Configuración de planes con precios en COP y USD
+const planesConfig = {
+  starter: {
+    title: 'STRATIUM GLOBAL AI - Plan Starter',
+    priceCOP: 0,  // ✅ GRATIS - 15 días de prueba
+    priceUSD: 0,  // ✅ GRATIS - 15 días de prueba
+    description: '10 escaneos/mes, ingreso manual, dashboard básico, alertas de riesgo'
+  },
+  pro: {
+    title: 'STRATIUM GLOBAL AI - Plan Pro',
+    priceCOP: 79900,
+    priceUSD: 29.99,
+    description: '30 escaneos/mes, reportes PDF, exportar CSV, comparativas, punto de equilibrio, rotación de inventario'
+  },
+  business: {
+    title: 'STRATIUM GLOBAL AI - Plan Business',
+    priceCOP: 199900,
+    priceUSD: 79.99,
+    description: '120 escaneos/mes, auditoría forense de gastos, detección de sobrecostos, 3 usuarios'
+  },
+  elite: {
+    title: 'STRATIUM GLOBAL AI - Plan Elite',
+    priceCOP: 499900,
+    priceUSD: 199.99,
+    description: '300 escaneos/mes, radar de quiebra, alertas WhatsApp, certificado QR, 10 usuarios'
+  }
+};
 
-  // ✅ PAQUETES DE CRÉDITOS PARA SOPORTE IA (COP y USD)
-  const paquetesSoporte = {
-    'creditos_soporte_basico': { title: 'Pack Básico - Créditos Soporte IA', creditos: 5, priceCOP: 9900, priceUSD: 3.99 },
-    'creditos_soporte_frecuente': { title: 'Pack Frecuente - Créditos Soporte IA', creditos: 15, priceCOP: 19900, priceUSD: 9.99 },
-    'creditos_soporte_profesional': { title: 'Pack Profesional - Créditos Soporte IA', creditos: 40, priceCOP: 49900, priceUSD: 19.99 },
-    'creditos_soporte_empresarial': { title: 'Pack Empresarial - Créditos Soporte IA', creditos: 100, priceCOP: 99900, priceUSD: 29.99 }
-  };
+// Función auxiliar para obtener la TRM del día desde API gratuita
+const obtenerTRM = async () => {
+  try {
+    const response = await fetch(TRM_API_URL);
+    if (!response.ok) {
+      console.warn('⚠️ No se pudo obtener TRM de API externa, usando tasa de respaldo: 4000 COP/USD');
+      return 4000; // Tasa de respaldo en caso de fallo
+    }
+    const data = await response.json();
+    // La API devuelve rates.COP para la tasa USD a COP
+    const trm = data?.rates?.COP;
+    if (!trm || typeof trm !== 'number') {
+      console.warn('⚠️ TRM inválida en respuesta, usando tasa de respaldo: 4000 COP/USD');
+      return 4000;
+    }
+    return trm;
+  } catch (error) {
+    console.error('❌ Error obteniendo TRM:', error);
+    return 4000; // Tasa de respaldo en caso de error
+  }
+};
 
-  // Detectar si es un paquete de soporte o un plan normal
-  const esPaqueteSoporte = plan?.startsWith('creditos_soporte_');
-  
-  // Si es Starter (gratis), no mostrar checkout
+// Función para crear preferencia de suscripción
+export const crearPreferenciaSuscripcion = async (plan, userEmail, userId, moneda) => {
+  // ✅ MANEJO ESPECIAL PARA PLAN STARTER (GRATIS)
   if (plan === 'starter') {
-    if (onError) onError("El plan Starter es gratuito. No requiere pago.");
-    onClose();
-    return null;
+    return '/dashboard?status=success_starter';
   }
   
-  let selectedPlan;
-  let selectedPaquete;
+  const planData = planesConfig[plan];
+  if (!planData) throw new Error('Plan no válido');
   
-  if (esPaqueteSoporte) {
-    selectedPaquete = paquetesSoporte[plan];
-    if (!selectedPaquete) return null;
+  const esCOP = moneda?.mostrarCOP !== undefined ? moneda.mostrarCOP : true;
+  
+  let price;
+  let currency;
+  let title;
+  
+  if (esCOP) {
+    // Usuario colombiano: usar precio en COP directamente
+    price = planData.priceCOP;
+    currency = 'COP';
+    title = `${planData.title} - $${price.toLocaleString('es-CO')} COP/mes`;
   } else {
-    selectedPlan = planData[plan];
-    if (!selectedPlan) return null;
+    // ✅ Usuario internacional: convertir USD a COP usando TRM del día
+    const trm = await obtenerTRM();
+    // Calcular precio en COP redondeado al entero más cercano
+    price = Math.round(planData.priceUSD * trm);
+    // ⚠️ Mercado Pago Colombia SOLO acepta 'COP' como moneda
+    currency = 'COP';
+    // Mostrar transparencia: precio original en USD en el título
+    const precioUSDFormateado = planData.priceUSD.toFixed(2);
+    title = `${planData.title} - $${precioUSDFormateado} USD/mes (equiv. $${price.toLocaleString('es-CO')} COP)`;
   }
 
-  // ✅ PRECIOS SEGÚN MONEDA DEL USUARIO (COMO NÚMEROS)
-  const price = esPaqueteSoporte && selectedPaquete
-    ? Number(moneda === 'COP' ? selectedPaquete.priceCOP : selectedPaquete.priceUSD)
-    : Number(moneda === 'COP' ? selectedPlan.priceCOP : selectedPlan.priceUSD);
-    
-  const currency = moneda === 'COP' ? 'COP' : 'USD';
-  
-  const productTitle = esPaqueteSoporte && selectedPaquete
-    ? selectedPaquete.title
-    : selectedPlan.title;
+  const response = await fetch('/api/crear-preferencia', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      plan: plan,
+      title: title,
+      price: price,
+      currency: currency,  // Siempre 'COP' para Mercado Pago Colombia
+      description: planData.description,
+      userEmail: userEmail,
+      userId: userId,
+      // Metadatos adicionales para trazabilidad
+      metadata: {
+        precioOriginalUSD: esCOP ? null : planData.priceUSD,
+        trmAplicada: esCOP ? null : await obtenerTRM(),
+        esUsuarioInternacional: !esCOP
+      }
+    })
+  });
 
-  // ✅ TEXTO PARA MOSTRAR EN EL MODAL
-  let displayPrice = '';
-  
-  if (esPaqueteSoporte && selectedPaquete) {
-    displayPrice = moneda === 'COP' 
-      ? `$${selectedPaquete.priceCOP.toLocaleString()} COP`
-      : `$${selectedPaquete.priceUSD} USD`;
-  } else {
-    displayPrice = moneda === 'COP' 
-      ? `$${selectedPlan.priceCOP.toLocaleString()} COP`
-      : `$${selectedPlan.priceUSD} USD`;
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `Error ${response.status} al crear preferencia`);
   }
 
-  const handlePagar = async (e) => {
-    if (e) e.preventDefault();
-    
-    if (!plan || !userEmail) {
-      if (onError) onError("Datos de pago incompletos");
-      return;
-    }
-    
-    setLoading(true);
-    try {
-      const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer TEST-2082807274972579-040613-aed5f6a1cced0244b4bed0b0fac0bd9c-3087415746'
-        },
-        body: JSON.stringify({
-          items: [{
-            title: productTitle,
-            quantity: 1,
-            currency_id: currency,
-            unit_price: price
-          }],
-          payer: { email: userEmail },
-          back_urls: {
-            success: window.location.origin + '/dashboard',
-            failure: window.location.origin + '/dashboard',
-            pending: window.location.origin + '/dashboard'
-          },
-          auto_return: 'approved',
-          metadata: { 
-            userId, 
-            plan: plan,
-            esPaqueteSoporte: esPaqueteSoporte,
-            creditos: esPaqueteSoporte ? selectedPaquete?.creditos : null
-          }
-        })
-      });
+  const data = await response.json();
+  return data.init_point;
+};
 
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.message || "Error al crear la preferencia");
-      }
-      
-      if (data.init_point) {
-        window.location.href = data.init_point;
-      } else {
-        throw new Error("No se pudo generar el link de pago");
-      }
-      
-    } catch (error) {
-      console.error('Error en pago:', error);
-      if (onError) onError(error.message);
-    } finally {
-      setLoading(false);
-    }
+// Función para verificar el estado de un pago
+export const verificarPago = async (paymentId) => {
+  const response = await fetch(`/api/verificar-pago?payment_id=${paymentId}`);
+  const data = await response.json();
+  return data;
+};
+
+// Función para crear preferencia de paquete de escaneos
+export const crearPreferenciaPaquete = async (paquete, userEmail, userId, moneda) => {
+  const paquetesConfig = {
+    basico: { escaneos: 10, priceCOP: 19900, priceUSD: 9.99, title: 'Paquete Básico' },
+    frecuente: { escaneos: 30, priceCOP: 49900, priceUSD: 19.99, title: 'Paquete Frecuente' },
+    profesional: { escaneos: 100, priceCOP: 99900, priceUSD: 39.99, title: 'Paquete Profesional' },
+    corporativo: { escaneos: 300, priceCOP: 199900, priceUSD: 79.99, title: 'Paquete Corporativo' }
   };
+  
+  const paqueteData = paquetesConfig[paquete];
+  if (!paqueteData) throw new Error('Paquete no válido');
+  
+  const esCOP = moneda?.mostrarCOP !== undefined ? moneda.mostrarCOP : true;
+  
+  let price;
+  let currency;
+  let title;
+  
+  if (esCOP) {
+    // Usuario colombiano: usar precio en COP directamente
+    price = paqueteData.priceCOP;
+    currency = 'COP';
+    title = `${paqueteData.title} - ${paqueteData.escaneos} escaneos - $${price.toLocaleString('es-CO')} COP`;
+  } else {
+    // ✅ Usuario internacional: convertir USD a COP usando TRM del día
+    const trm = await obtenerTRM();
+    // Calcular precio en COP redondeado al entero más cercano
+    price = Math.round(paqueteData.priceUSD * trm);
+    // ⚠️ Mercado Pago Colombia SOLO acepta 'COP' como moneda
+    currency = 'COP';
+    // Mostrar transparencia: precio original en USD en el título
+    const precioUSDFormateado = paqueteData.priceUSD.toFixed(2);
+    title = `${paqueteData.title} - ${paqueteData.escaneos} escaneos - $${precioUSDFormateado} USD (equiv. $${price.toLocaleString('es-CO')} COP)`;
+  }
 
-  return (
-    <div className="fixed inset-0 bg-black/80 z-[1000] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-[#1e293b] rounded-2xl p-6 max-w-md w-full border border-blue-900/30" onClick={(e) => e.stopPropagation()}>
-        <div className="text-center mb-4">
-          <div className="text-5xl mb-3">💳</div>
-          <h3 className="text-xl font-bold text-white">Pagar con Mercado Pago</h3>
-          <p className="text-gray-400 text-sm mt-2">
-            Serás redirigido a Mercado Pago para completar el pago de forma segura.
-          </p>
-        </div>
+  const response = await fetch('/api/crear-preferencia-paquete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      paquete: paquete,
+      title: title,
+      price: price,
+      currency: currency,  // Siempre 'COP' para Mercado Pago Colombia
+      escaneos: paqueteData.escaneos,
+      userEmail: userEmail,
+      userId: userId,
+      // Metadatos adicionales para trazabilidad
+      metadata: {
+        precioOriginalUSD: esCOP ? null : paqueteData.priceUSD,
+        trmAplicada: esCOP ? null : await obtenerTRM(),
+        esUsuarioInternacional: !esCOP
+      }
+    })
+  });
 
-        <div className="bg-slate-800/50 p-4 rounded-lg mb-6">
-          <p className="text-cyan-400 font-bold text-center">
-            {productTitle}
-          </p>
-          <p className="text-gray-400 text-xs text-center mt-1">
-            {displayPrice}
-          </p>
-        </div>
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `Error ${response.status} al crear preferencia de paquete`);
+  }
 
-        <div className="flex gap-3">
-          <button
-            onClick={(e) => handlePagar(e)}
-            disabled={loading}
-            className="flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold py-3 rounded-lg transition-all disabled:opacity-50"
-          >
-            {loading ? 'Redirigiendo...' : 'Pagar ahora'}
-          </button>
-          <button
-            onClick={onClose}
-            className="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-lg transition-all"
-          >
-            Cancelar
-          </button>
-        </div>
+  const data = await response.json();
+  return data.init_point;
+};
 
-        <div className="mt-4 text-center">
-          <p className="text-gray-500 text-xs">
-            Aceptamos tarjetas de crédito, débito, PSE, Nequi y Daviplata
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+// ✅ Exportaciones individuales (mantener compatibilidad con imports existentes)
+export { PUBLIC_KEY };
+
+// ✅ Exportación por defecto que agrupa todas las funciones
+// Esto permite: import CheckoutMercadoPago from './mercadopago'
+// Y también: import { PUBLIC_KEY, crearPreferenciaSuscripcion } from './mercadopago'
+const CheckoutMercadoPago = {
+  PUBLIC_KEY,
+  crearPreferenciaSuscripcion,
+  verificarPago,
+  crearPreferenciaPaquete
 };
 
 export default CheckoutMercadoPago;

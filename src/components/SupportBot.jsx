@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { getFirestore, collection, query, where, orderBy, limit, getCountFromServer, getDocs, serverTimestamp, doc, getDoc } from 'firebase/firestore';
+import { getFirestore, collection, query, where, orderBy, limit, getCountFromServer, getDocs, serverTimestamp, doc, getDoc, addDoc, updateDoc, increment } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useSoporteIA } from '../hooks/useSoporteIA';
 import ModalCreditosSoporte from './ModalCreditosSoporte';
 import { iniciarEscuchaVoz } from '../services/voiceInput';
+import './SupportBot.css';
 
-const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, diagnosticoBienvenida }) => {
+const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, diagnosticoBienvenida, esCliente = false, variant }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -15,7 +16,7 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
   const [escuchandoVoz, setEscuchandoVoz] = useState(false);
   const messagesEndRef = useRef(null);
   const db = getFirestore();
-  const functions = getFunctions();
+  const functions = getFunctions(undefined, 'us-central1');
 
   const { 
     creditosDisponibles, 
@@ -36,6 +37,8 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
   };
   const limiteMensajes = limites[planSeguro] || 20;
 
+  const obtenerFechaLocal = () => new Date().toISOString();
+
   // ============================================================
   // 🎤 FUNCIÓN PARA INICIAR DICTADO POR VOZ
   // ============================================================
@@ -45,14 +48,10 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     setEscuchandoVoz(true);
     iniciarEscuchaVoz(
       (texto) => {
-        // Cuando se reconoce voz, agregar al input
         setInput(texto);
         setEscuchandoVoz(false);
-        // Opcional: enviar automáticamente después de dictar
         setTimeout(() => {
           if (texto.trim()) {
-            // Simular el envío
-            const fakeEvent = { key: 'Enter' };
             enviarMensajeConTexto(texto);
           }
         }, 500);
@@ -60,7 +59,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
       (error) => {
         console.error('Error de voz:', error);
         setEscuchandoVoz(false);
-        // Mostrar mensaje de error amigable
         const errorMsg = idioma === 'es' 
           ? 'No entendí. Intenta de nuevo o escribe el comando.'
           : 'I didn\'t understand. Try again or type the command.';
@@ -71,12 +69,112 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
           fechaLocal: obtenerFechaLocal()
         }]);
       },
-      'es-CO'
+      idioma === 'en' ? 'en-US' : 'es-CO'
     );
   };
 
-  // Función auxiliar para enviar mensaje con texto específico
-  const enviarMensajeConTexto = async (textoEnviar) => {
+      // ============================================================
+  // 🔥 LÓGICA DE ACCIONES CON INTELIGENCIA ARTIFICIAL (GEMINI)
+  // ============================================================
+  const procesarComandoAccion = async (texto) => {
+    const textoLower = texto.toLowerCase();
+
+    // 1. REGISTRO DE VENTAS POR LENGUAJE NATURAL
+    if (!esCliente && (textoLower.includes('vendí') || textoLower.includes('venta') || textoLower.includes('sold'))) {
+      
+      const interpretarVenta = httpsCallable(functions, 'interpretarComandoVenta');
+      
+      try {
+        const resultadoIA = await interpretarVenta({ texto, idioma });
+        
+        if (!resultadoIA.data.success) {
+          return "❌ Hubo un error procesando tu venta con la IA.";
+        }
+
+        const datos = resultadoIA.data.data;
+        
+        if (!datos.producto || datos.cantidad <= 0) {
+           return "⚠️ No entendí qué producto o cuánta cantidad vendiste. Intenta ser más claro.";
+        }
+
+        // Buscar el producto en el inventario
+        const inventarioRef = collection(db, 'inventario');
+        const q = query(inventarioRef, where('userId', '==', usuarioActual.uid));
+        const snapshot = await getDocs(q);
+        
+        let productoEncontrado = null;
+        snapshot.forEach(doc => {
+          const prod = doc.data();
+          if (prod.producto.toLowerCase().includes(datos.producto.toLowerCase())) {
+            productoEncontrado = { id: doc.id, ...prod };
+          }
+        });
+
+        if (!productoEncontrado) return `❌ No encontré el producto "${datos.producto}" en tu inventario.`;
+        if (productoEncontrado.cantidad < datos.cantidad) return `⚠️ **Stock insuficiente.** Solo tienes ${productoEncontrado.cantidad} unidades.`;
+
+        // Calcular valores si la IA no detectó el monto
+        const valorFinal = datos.valorTotal > 0 ? datos.valorTotal : ((productoEncontrado.precioVentaReferencia || 0) * datos.cantidad);
+        
+        let comision = 0;
+        if (datos.canal.toLowerCase().includes('mercado libre')) comision = valorFinal * 0.271;
+        if (datos.canal.toLowerCase().includes('shopify')) comision = valorFinal * 0.035;
+
+        // Descontar stock y guardar registro
+        const prodRef = doc(db, 'inventario', productoEncontrado.id);
+        await updateDoc(prodRef, { cantidad: increment(-datos.cantidad) });
+
+        await addDoc(collection(db, 'registros'), {
+          userId: usuarioActual.uid,
+          concepto: productoEncontrado.producto,
+          cantidad: datos.cantidad,
+          valor: valorFinal,
+          tipo: 'ingreso',
+          categoria: 'VENTA',
+          emoji: '💰',
+          fecha: serverTimestamp(),
+          tipoOperacion: 'venta',
+          tercero: datos.cliente,
+          tipoPago: datos.tipoPago,
+          canalVenta: datos.canal,
+          comisionAplicada: comision,
+          utilidadNeta: valorFinal - comision - ((productoEncontrado.costoUnitario || 0) * datos.cantidad)
+        });
+
+        return `✅ **Venta Registrada Exitosamente (IA)**\n📦 Producto: ${productoEncontrado.producto}\n🔢 Cantidad: ${datos.cantidad} und\n💰 Valor: $${valorFinal.toLocaleString()}\n👤 Cliente: ${datos.cliente}\n🛒 Canal: ${datos.canal}\n💳 Pago: ${datos.tipoPago}`;
+
+            } catch (error) {
+        console.error("🔴 ERROR DETALLADO DE FIREBASE:", error);
+        return `❌ Error de IA: ${error.message || error}`;
+      }
+    }
+
+    // 2. CONSULTA DE CATÁLOGO (Para el cliente)
+    if (esCliente && (textoLower.includes('catálogo') || textoLower.includes('productos') || textoLower.includes('qué tienes') || textoLower.includes('muestrame'))) {
+      const inventarioRef = collection(db, 'inventario');
+      const q = query(inventarioRef, where('userId', '==', usuarioActual.uid), where('cantidad', '>', 0));
+      const snapshot = await getDocs(q);
+      
+      if (snapshot.empty) return "Lo siento, el catálogo está vacío por ahora.";
+
+      let catalogo = "🛒 **Catálogo Disponible:**\n\n";
+      snapshot.forEach(doc => {
+        const prod = doc.data();
+        catalogo += `• **${prod.producto}** - $${prod.precioVentaReferencia?.toLocaleString() || 'N/A'}\n`;
+      });
+      catalogo += "\n💬 Escríbeme el nombre del producto para agregarlo a tu carrito.";
+      return catalogo;
+    }
+
+    // 3. GENERACIÓN DE CARRITO Y PAGO (Para el cliente)
+    if (esCliente && (textoLower.includes('comprar') || textoLower.includes('buy'))) {
+      return `🛒 **¡Entendido!** He preparado tu pedido. \n\n👉 [Haz clic aquí para pagar con Tarjeta/PSE](https://tu-link-de-pago.com)\n\n*En cuanto el pago se confirme, tu inventario se actualizará automáticamente.*`;
+    }
+
+    return null;
+  };
+
+    const enviarMensajeConTexto = async (textoEnviar) => {
     if (!textoEnviar.trim()) return;
     
     const fechaLocal = obtenerFechaLocal();
@@ -92,55 +190,25 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     setLoading(true);
 
     try {
-      // PRIMERO: Intentar con el bot de comandos
-      const respuestaBot = await ejecutarComandoBot(preguntaUsuario);
-      
-      if (respuestaBot && !respuestaBot.includes('Comandos disponibles')) {
-        setMessages(prev => [...prev, { 
-          texto: respuestaBot, 
-          esUsuario: false, 
-          fecha: null,
-          fechaLocal: obtenerFechaLocal()
-        }]);
+      // 🔥 1. Verificar si es una acción directa (Venta/Compra) usando Gemini
+      const respuestaAccion = await procesarComandoAccion(preguntaUsuario);
+      if (respuestaAccion) {
+        setMessages(prev => [...prev, { texto: respuestaAccion, esUsuario: false, fecha: null, fechaLocal: obtenerFechaLocal() }]);
         setLoading(false);
         return;
       }
-      
-      // SEGUNDO: Intentar responder localmente
+
+      // 🔥 2. Verificar si es una consulta local de finanzas (Huesos, Estrellas, Salud)
       const respuestaLocal = await procesarPreguntaLocal(preguntaUsuario);
       
       let respuestaIA;
       if (respuestaLocal) {
         respuestaIA = respuestaLocal;
       } else {
-        const verificacion = await verificarCredito();
-        
-        if (!verificacion.valido) {
-          const mensaje = idioma === 'es'
-            ? `⚠️ Has agotado tus consultas de soporte IA de este mes. Te quedan ${creditosDisponibles} consultas disponibles.`
-            : `⚠️ You have exhausted your AI support consultations for this month. You have ${creditosDisponibles} consultations left.`;
-          
-          setMessages(prev => [...prev, { 
-            texto: mensaje, 
-            esUsuario: false, 
-            fecha: null,
-            fechaLocal: obtenerFechaLocal()
-          }]);
-          setMostrarModalCreditos(true);
-          setLoading(false);
-          return;
-        }
-        
-        const soporteIA = httpsCallable(functions, 'soporteIA');
-        const result = await soporteIA({ 
-          pregunta: preguntaUsuario, 
-          idioma, 
-          plan: planSeguro, 
-          userId: usuarioActual?.uid,
-          fechaLocal: fechaLocal
-        });
-        respuestaIA = result.data.respuesta;
-        await consumirCredito();
+        // 🔥 3. Si no es nada de lo anterior, el módulo general está en mantenimiento
+        respuestaIA = idioma === 'es'
+          ? "Lo siento, el módulo de consultas generales está en mantenimiento. Pero puedo registrar ventas y analizar tu inventario."
+          : "Sorry, the general queries module is under maintenance. But I can record sales and analyze your inventory.";
       }
 
       setMessages(prev => [...prev, { 
@@ -166,11 +234,7 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     }
   };
 
-  // ============================================================
-  // 🆕 FUNCIÓN PARA LLAMAR AL BOT DE COMANDOS
-  // ============================================================
   const ejecutarComandoBot = async (comando) => {
-    const functions = getFunctions();
     const callable = httpsCallable(functions, 'ejecutarComandoBasico');
     
     try {
@@ -218,10 +282,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     setMessages(historial.reverse());
   };
 
-  const obtenerFechaLocal = () => {
-    return new Date().toISOString();
-  };
-
   const formatearFecha = (fechaFirestore, fechaLocal) => {
     if (fechaFirestore?.toDate) {
       return fechaFirestore.toDate().toLocaleTimeString();
@@ -249,9 +309,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     }).format(valor);
   };
 
-  // ============================================================
-  // 🆕 DIAGNÓSTICO DE BIENVENIDA
-  // ============================================================
   useEffect(() => {
     if (isOpen && messages.length === 0 && diagnosticoBienvenida) {
       const { capitalInvertido, margenPromedio, tiempoRecuperacion, productoMasRentable, totalInventarioCosto, totalProductos } = diagnosticoBienvenida;
@@ -306,9 +363,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     }
   }, [isOpen, diagnosticoBienvenida, idioma]);
 
-    // ============================================================
-  // FUNCIÓN PARA CALCULAR PRECIO SUGERIDO DE LIQUIDACIÓN (MEMOIZADA)
-  // ============================================================
   const calcularPrecioLiquidacion = useCallback((costoUnitario, diasEnStock, moneda = 'COP') => {
     if (!costoUnitario || costoUnitario <= 0) return null;
     
@@ -344,9 +398,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     };
   }, []);
 
-    // ============================================================
-  // FUNCIÓN PARA OBTENER DIAGNÓSTICO DE PRODUCTO DESDE FIRESTORE (CON VALIDACIÓN)
-  // ============================================================
   const obtenerDiagnosticoProducto = async (nombreProducto) => {
     if (!usuarioActual?.uid || !nombreProducto) return null;
     
@@ -364,7 +415,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
       
       const producto = snapshot.docs[0].data();
       const clasificacion = producto.clasificacion || 'NEUTRO';
-      // ✅ VALIDACIÓN: Asegurar que diasEnStock sea un número válido
       const diasEnStock = typeof producto.diasEnStock === 'number' && !isNaN(producto.diasEnStock) 
         ? producto.diasEnStock 
         : 0;
@@ -424,9 +474,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     }
   };
 
-  // ============================================================
-  // FUNCIÓN PARA LISTAR PRODUCTOS CRÍTICOS (HUESOS)
-  // ============================================================
   const listarProductosCriticos = async () => {
     if (!usuarioActual?.uid) return [];
     
@@ -457,9 +504,6 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     }
   };
 
-  // ============================================================
-  // FUNCIÓN PARA ANALIZAR SALUD FINANCIERA CON RESUMEN
-  // ============================================================
   const analizarSaludFinancieraConResumen = () => {
     if (!resumenFinanciero) {
       return {
@@ -512,13 +556,9 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
     return { alertas, mensajeCompleto };
   };
 
-  // ============================================================
-  // FUNCIÓN PARA PROCESAR PREGUNTAS DEL USUARIO LOCALMENTE
-  // ============================================================
   const procesarPreguntaLocal = async (pregunta) => {
     const preguntaLower = pregunta.toLowerCase();
     
-    // ✅ PREGUNTA DE SALUD FINANCIERA
     if (preguntaLower.includes('salud financiera') || 
         preguntaLower.includes('cómo estoy') ||
         preguntaLower.includes('resumen financiero') ||
@@ -620,16 +660,18 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
 
   return (
     <>
+      {/* Botón flotante - con clase CSS forzada */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg z-50 transition-all"
+        className="support-bot-button"
       >
-        <span className="text-2xl">💬</span>
+        <span>💬</span>
       </button>
 
+      {/* Modal del chat - con clase CSS responsiva */}
       {isOpen && (
-        <div className="fixed bottom-24 right-6 w-96 bg-[#1e293b] rounded-2xl shadow-2xl border border-blue-900/30 z-50 flex flex-col" style={{ height: '500px' }}>
-          <div className="p-4 border-b border-blue-900/30 flex justify-between items-center">
+        <div className="support-bot-chat">
+          <div className="p-4 border-b border-blue-900/30 flex justify-between items-center shrink-0">
             <h3 className="text-white font-bold flex items-center gap-2">
               <span>🤖</span> {idioma === 'es' ? 'Asistente IA 24/7' : 'AI Assistant 24/7'}
             </h3>
@@ -651,8 +693,8 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
                 )}
                 <p className="text-xs text-gray-500 mt-2">📋 {idioma === 'es' ? 'Ejemplos de preguntas:' : 'Example questions:'}</p>
                 <p className="text-xs text-gray-400">• {idioma === 'es' ? '¿Cómo está mi producto Camisa?' : 'How is my product Shirt?'}</p>
+                <p className="text-xs text-gray-400">• {idioma === 'es' ? 'Vendí 10 Camisas' : 'I sold 10 Shirts'}</p>
                 <p className="text-xs text-gray-400">• {idioma === 'es' ? '¿Qué productos son críticos?' : 'Which products are critical?'}</p>
-                <p className="text-xs text-gray-400">• {idioma === 'es' ? '¿Cuáles son mis productos estrella?' : 'What are my star products?'}</p>
                 <p className="text-xs text-gray-400" style={{ color: '#22d3ee' }}>• {idioma === 'es' ? '¿Cómo estoy financieramente?' : 'How am I financially?'}</p>
               </div>
             )}
@@ -680,7 +722,7 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
             <div ref={messagesEndRef} />
           </div>
           
-          <div className="p-4 border-t border-blue-900/30">
+          <div className="p-4 border-t border-blue-900/30 shrink-0">
             <div className="flex gap-2">
               <input
                 type="text"
@@ -746,4 +788,5 @@ const SupportBot = ({ usuarioActual, idioma, plan, moneda, resumenFinanciero, di
 };
 
 export default SupportBot;
+
 

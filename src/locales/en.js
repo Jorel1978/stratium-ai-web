@@ -524,6 +524,35 @@ projectedDays: "projected coverage days",
 upgradeToBusiness: "Business/Elite",
 upgradeToContinue: "Renew to continue",
 
+// ============================================================
+// DASHBOARD INSIGHTS ALERTS (AGREGADAS PARA INGLÉS)
+// ============================================================
+cashCoverageBelowTarget: "Cash coverage below your plan's target ({days} days)",
+daysWithoutRecords: "{days} days without recording operations in the system",
+netMarginBelowRecommended: "Net margin ({margin}%) below the recommended minimum (15%)",
+priorityOne: "Priority 1: Manage overdue invoices or launch a liquid cash offer",
+noSalesYet: "You haven't recorded sales yet. Activate your commercial strategy to start generating revenue.",
+boostProduct: "Boost product: \"{product}\". It's your biggest cash flow generator.",
+boneLiquidate: "Bone: You have {count} references without rotation. Liquidate them at cost to recover cash.",
+marginsAreLow: "Your margins are low. Review costs or selling prices.",
+indicatorsUnderControl: "✅ Operational indicators under control.",
+salesTrendUp: "Sales trend up",
+salesTrendDown: "Sales trend down",
+daysCoveredGoal: "days coverage goal",
+availableToday: "Available today",
+planTarget: "Plan target",
+sargentDiagnostic: "🚨 Financial Sergeant Diagnostic",
+recommendedAction: "💡 Recommended Action",
+salesTrendText: "📈 Sales Trend",
+thisWeekSales: "This week",
+vsLastWeekSales: "vs last week",
+forgotPassword: "Forgot your password?",
+resendVerification: "📧 Resend verification email",
+hasAccount: "Already have an account?",
+noAccount: "Don't have an account?",
+switchToLogin: "Sign in here",
+switchToRegister: "Sign up here",
+
   // ============================================================
   // MISC
   // ============================================================
@@ -548,6 +577,30 @@ upgradeToContinue: "Renew to continue",
   verLogsEliminaciones: 'View deletion history',
   cerrar: 'Close',
   pago_exitoso: '✅ Payment successful. Your plan has been updated.',
-  error_pago: 'Payment error'
+  error_pago: 'Payment error',
+
+    // ============================================================
+  // RETURNS AND REFUNDS
+  // ============================================================
+  devolucionVenta: '⬅️ Sales Return',
+  devolucionCompra: '➡️ Purchase Return',
+  datosDevolucion: '📋 Return details',
+  productoDevuelto: 'Returned product',
+  cantidadDevuelta: 'Returned quantity',
+  accionDevolucion: 'Action to take',
+  reembolsoDinero: 'Money refund',
+  cambioProducto: 'Exchange for another product',
+  perdidaInventario: 'Loss (does not return to inventory)',
+  productoNuevo: 'New product for exchange',
+  cantidadNuevo: 'New product quantity',
+  motivoDevolucion: 'Return reason',
+  motivoPlaceholder: 'Eg: Defective product, wrong size, etc.',
+  devolucionExitosa: '✅ Return registered successfully',
+  productoNuevoRequerido: '❌ You must specify the new product for exchange',
+  productoNuevoNoExiste: '❌ The product does not exist in inventory',
+  stockInsuficienteNuevo: '❌ Insufficient stock of the new product',
+  nombreProductoDevuelto: 'Eg: Men\'s Pants',
+  nombreProductoNuevo: 'Eg: Long Sleeve Shirt',
+  productoNoExiste: '❌ The product does not exist in inventory'
 };
 

@@ -1,6 +1,34 @@
-// src/components/DashboardInsights.jsx
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
+
+// ============================================================
+// FUNCIÓN PARA AGRUPAR VENTAS POR CANAL
+// ============================================================
+const agruparVentasPorCanal = (movimientos) => {
+  const ventas = movimientos?.filter(m => 
+    m.tipo === 'ingreso' && 
+    m.tipoOperacion !== 'devolucion_venta' &&
+    m.tipoOperacion === 'venta'
+  ) || [];
+
+  const porCanal = {};
+  ventas.forEach(v => {
+    const canal = v.canalVenta || v.plataforma || 'Otros';
+    if (!porCanal[canal]) {
+      porCanal[canal] = { ventas: 0, utilidad: 0, margen: 0 };
+    }
+    porCanal[canal].ventas += (v.valor || 0);
+    const utilidad = v.utilidadNetaAuditada || (v.valor * 0.3);
+    porCanal[canal].utilidad += utilidad;
+  });
+
+  Object.keys(porCanal).forEach(canal => {
+    const data = porCanal[canal];
+    data.margen = data.ventas > 0 ? ((data.utilidad / data.ventas) * 100) : 0;
+  });
+
+  return porCanal;
+};
 
 const DashboardInsights = ({ 
   saldoCaja, 
@@ -13,13 +41,77 @@ const DashboardInsights = ({
   gastosFijosMensuales,
   tendenciaVentas,
   usuarioActual,
-  idioma 
+  idioma,
+  movimientos = []
 }) => {
   const { t } = useTranslation();
+  
+  const [diasCubiertosRealtime, setDiasCubiertosRealtime] = useState(0);
+  const [ultimoMovimientoFecha, setUltimoMovimientoFecha] = useState(null);
+
+  const ventasPorCanal = agruparVentasPorCanal(movimientos);
+  const canales = Object.keys(ventasPorCanal);
+  
+  let mejorCanal = '';
+  let mejorCanalMargen = -Infinity;
+  let mejorCanalVentas = 0;
+  let peorCanal = '';
+  let peorCanalMargen = Infinity;
+  let peorCanalVentas = 0;
+  
+  canales.forEach(canal => {
+    const data = ventasPorCanal[canal];
+    if (data.margen > mejorCanalMargen && data.ventas > 0) {
+      mejorCanalMargen = data.margen;
+      mejorCanalVentas = data.ventas;
+      mejorCanal = canal;
+    }
+    if (data.margen < peorCanalMargen && data.ventas > 0) {
+      peorCanalMargen = data.margen;
+      peorCanalVentas = data.ventas;
+      peorCanal = canal;
+    }
+  });
+
+  console.log('🔍 DashboardInsights - gastosFijosMensuales:', gastosFijosMensuales);
+  console.log('🔍 DashboardInsights - saldoCaja:', saldoCaja);
+  console.log('🔍 DashboardInsights - canales:', canales);
 
   const gastoDiario = gastosFijosMensuales > 0 ? gastosFijosMensuales / 30 : 0;
-  const diasCubiertos = gastoDiario > 0 ? (saldoCaja / gastoDiario).toFixed(1) : 0;
-  const necesitaAccion = diasCubiertos < 5;
+  const diasCubiertosBase = gastoDiario > 0 ? parseFloat((saldoCaja / gastoDiario).toFixed(1)) : 0;
+
+  const calcularDiasDesdeUltimoMovimiento = () => {
+    return diasInactividad || 0;
+  };
+
+  useEffect(() => {
+    const diasTranscurridos = calcularDiasDesdeUltimoMovimiento();
+    const diasAjustados = Math.max(0, diasCubiertosBase - diasTranscurridos);
+    setDiasCubiertosRealtime(diasAjustados);
+    
+    console.log('🔍 Días cubiertos - Base:', diasCubiertosBase);
+    console.log('🔍 Días de inactividad:', diasTranscurridos);
+    console.log('🔍 Días cubiertos ajustados:', diasAjustados);
+  }, [diasCubiertosBase, diasInactividad]);
+
+  const diasCubiertos = diasCubiertosRealtime;
+
+  console.log('🔍 DashboardInsights - gastoDiario:', gastoDiario);
+  console.log('🔍 DashboardInsights - diasCubiertos (final):', diasCubiertos);
+  
+  const getUmbralDiasAlerta = () => {
+    const plan = usuarioActual?.plan || 'starter';
+    const umbrales = {
+      starter: 15,
+      pro: 30,
+      business: 60,
+      elite: 90
+    };
+    return umbrales[plan] || 15;
+  };
+
+  const DIAS_UMBRAL = getUmbralDiasAlerta();
+  const necesitaAccion = diasCubiertos < DIAS_UMBRAL;
 
   const nombreUsuario = usuarioActual?.displayName?.split(' ')[0] || 
                         usuarioActual?.email?.split('@')[0] || 
@@ -31,8 +123,8 @@ const DashboardInsights = ({
     
     if (diasCubiertos < 2) {
       return idioma === 'en'
-        ? `${saludo}, ${nombreUsuario}. 🚨 ALERT! Your balance covers only ${diasCubiertos} days. Immediate action required.`
-        : `${saludo}, ${nombreUsuario}. 🚨 ¡ALERTA! Tu saldo cubre solo ${diasCubiertos} días. Necesitas acción inmediata.`;
+        ? `${saludo}, ${nombreUsuario}. 🚨 CRITICAL CAUTION! Your cash covers less than 2 days of operation.`
+        : `${saludo}, ${nombreUsuario}. 🚨 ¡ALERTA CRÍTICA! Tu caja no cubre ni 2 días de operación.`;
     }
     if (diasInactividad > 3) {
       return idioma === 'en'
@@ -44,12 +136,12 @@ const DashboardInsights = ({
         ? `${saludo}, ${nombreUsuario}. 📉 Your net margin is ${margenNeto}%. Review your costs.`
         : `${saludo}, ${nombreUsuario}. 📉 Tu margen neto es ${margenNeto}%. Revisa tus costos.`;
     }
-    if (productosHueso.length > 0) {
+    if (productosHueso && productosHueso.length > 0) {
       return idioma === 'en'
         ? `${saludo}, ${nombreUsuario}. 🦴 You have ${productosHueso.length} products without rotation.`
         : `${saludo}, ${nombreUsuario}. 🦴 Tienes ${productosHueso.length} productos sin rotación.`;
     }
-    if (productosEstrella.length > 0) {
+    if (productosEstrella && productosEstrella.length > 0) {
       return idioma === 'en'
         ? `${saludo}, ${nombreUsuario}. ⭐ Your star products generated $${productosEstrella[0]?.total?.toLocaleString()}.`
         : `${saludo}, ${nombreUsuario}. ⭐ Tus productos estrella generaron $${productosEstrella[0]?.total?.toLocaleString()}.`;
@@ -67,60 +159,43 @@ const DashboardInsights = ({
     return `${saludo}, ${nombreUsuario}. ${t('letsTakeCare')}`;
   };
 
-  const mensajeBienvenida = getMensajeBienvenida();
-
   const getMensajePrincipal = () => {
     if (diasCubiertos < 2) {
       return {
         texto: idioma === 'en'
-          ? `🚨 ALERT! Your balance covers only ${diasCubiertos} days. Immediate action required.`
-          : `🚨 ¡ALERTA! Tu saldo cubre solo ${diasCubiertos} días. Necesitas acción inmediata.`,
+          ? `🚨 RISK OF LIQUIDITY CRISIS: Cash pool is almost empty (${diasCubiertos} days left). Immediate cash injection or urgent sales needed.`
+          : `🚨 RIESGO DE ILIQUIDEZ: Tu caja está al límite (${diasCubiertos} días disponibles). Necesitas inyectar capital o acelerar ventas ya.`,
         color: 'text-red-400',
         bg: 'bg-red-900/30',
         icono: '🚨'
       };
     }
-    if (diasCubiertos < 5) {
-      const montoNecesario = ((5 - diasCubiertos) * gastoDiario).toFixed(0);
+
+    if (diasCubiertos < DIAS_UMBRAL) {
+      const reservaIdeal = DIAS_UMBRAL * gastoDiario;
+      const montoFaltante = Math.max(0, reservaIdeal - saldoCaja).toFixed(0);
+      
       return {
         texto: idioma === 'en'
-          ? `⚠️ ALERT! Your balance covers only ${diasCubiertos} days. You need $${parseInt(montoNecesario).toLocaleString()} to reach 5 days.`
-          : `⚠️ ¡ALERTA! Tu saldo cubre solo ${diasCubiertos} días. Necesitas $${parseInt(montoNecesario).toLocaleString()} para llegar a 5 días.`,
+          ? `⚠️ BACKGROUND EMERGENCY ALERT: Your cash covers ${diasCubiertos} days. To complete the ${DIAS_UMBRAL}-day security reserve for your Plan, you need to accumulate $${parseInt(montoFaltante).toLocaleString()} in cash.`
+          : `⚠️ FONDO DE SEGURIDAD INCOMPLETO: Tu caja cubre ${diasCubiertos} días. Para completar la reserva de seguridad de ${DIAS_UMBRAL} días de tu Plan, necesitas acumular $${parseInt(montoFaltante).toLocaleString()} adicionales en caja.`,
         color: 'text-yellow-400',
         bg: 'bg-yellow-900/30',
         icono: '⚠️'
       };
     }
-    if (margenNeto < 10 && margenNeto > 0) {
-      return {
-        texto: idioma === 'en'
-          ? `📉 Your net margin is ${margenNeto}%. Below the recommended 15%. Review your costs.`
-          : `📉 Tu margen neto es ${margenNeto}%. Está por debajo del 15% recomendado. Revisa tus costos.`,
-        color: 'text-yellow-400',
-        bg: 'bg-yellow-900/30',
-        icono: '📉'
-      };
-    }
-    if (diasInactividad > 3) {
-      return {
-        texto: idioma === 'en'
-          ? `📢 You haven't recorded transactions for ${diasInactividad} days. Record your operations to have financial clarity.`
-          : `📢 Llevas ${diasInactividad} días sin registrar movimientos. Registra tus operaciones para tener claridad financiera.`,
-        color: 'text-blue-400',
-        bg: 'bg-blue-900/30',
-        icono: '📢'
-      };
-    }
+
     return {
       texto: idioma === 'en'
-        ? '✅ Everything is in order. Keep it up to maintain a healthy business.'
-        : '✅ Todo está en orden. Sigue así para mantener tu negocio saludable.',
+        ? `✅ FINANCIAL COMFORT: Your current cash covers more than ${DIAS_UMBRAL} days of fixed expenses. Outstanding financial management.`
+        : `✅ COLCHÓN FINANCIERO SEGURO: Tu caja actual cubre más de ${DIAS_UMBRAL} días de costos fijos. Excelente gestión de tu disponible.`,
       color: 'text-green-400',
       bg: 'bg-green-900/30',
       icono: '✅'
     };
   };
 
+  const mensajeBienvenida = getMensajeBienvenida();
   const mensaje = getMensajePrincipal();
 
   return (
@@ -132,8 +207,8 @@ const DashboardInsights = ({
         </p>
       </div>
 
-      {/* Alerta principal dinámica */}
-      <div className={`${mensaje.bg} p-4 rounded-xl border-l-4 ${mensaje.color === 'text-red-400' ? 'border-red-500' : mensaje.color === 'text-yellow-400' ? 'border-yellow-500' : mensaje.color === 'text-blue-400' ? 'border-blue-500' : 'border-green-500'}`}>
+      {/* Alerta de Auditoría Central */}
+      <div className={`${mensaje.bg} p-4 rounded-xl border-l-4 ${mensaje.color === 'text-red-400' ? 'border-red-500' : mensaje.color === 'text-yellow-400' ? 'border-yellow-500' : 'border-green-500'}`}>
         <div className="flex items-start gap-3">
           <span className="text-2xl">{mensaje.icono}</span>
           <p className={`text-sm ${mensaje.color}`}>{mensaje.texto}</p>
@@ -147,101 +222,161 @@ const DashboardInsights = ({
         <div className="bg-[#1e293b] rounded-xl p-4 border border-blue-900/30">
           <div className="flex justify-between items-center mb-2">
             <h4 className="text-indigo-300 text-sm font-bold flex items-center gap-2">
-              😴 {t('sleepIndicator') || 'Días de gastos cubiertos'}
+              😴 {t('sleepIndicator') || 'Días de Supervivencia'}
             </h4>
             <span className={`text-sm font-bold ${necesitaAccion ? 'text-red-400' : 'text-green-400'}`}>
-              {diasCubiertos} / 30 {t('days') || 'días'}
+              {Math.floor(diasCubiertos)} / {DIAS_UMBRAL} {t('days') || 'días'}
             </span>
           </div>
           <div className="w-full bg-slate-700 rounded-full h-2 mb-3">
             <div 
-              className={`h-2 rounded-full transition-all ${necesitaAccion ? 'bg-red-500' : 'bg-green-500'}`}
-              style={{ width: `${Math.min(100, (diasCubiertos / 30) * 100)}%` }}
+              className={`h-2 rounded-full transition-all ${necesitaAccion ? 'bg-amber-500' : 'bg-green-500'}`}
+              style={{ width: `${Math.min(100, (diasCubiertos / DIAS_UMBRAL) * 100)}%` }}
             />
           </div>
           <p className="text-xs text-gray-400">
-            {t('covered') || 'Cubierto'}: ${saldoCaja.toLocaleString()} | 
-            {t('missing') || 'Faltante'}: ${Math.max(0, gastosFijosMensuales - saldoCaja).toLocaleString()}
+            {t('covered') || 'Disponible hoy'}: ${saldoCaja.toLocaleString()} | 
+            Meta Plan: ${(DIAS_UMBRAL * gastoDiario).toLocaleString()}
           </p>
+          {diasInactividad > 0 && (
+            <p className="text-xs text-orange-400 mt-2">
+              ⚠️ {diasInactividad} {idioma === 'en' ? 'days without sales' : 'días sin ventas'}
+            </p>
+          )}
         </div>
 
-        {/* Alertas del Sargento */}
+        {/* ============================================================
+            ALERTAS DEL SARGENTO - 100% BILINGÜE
+            ============================================================ */}
         <div className="bg-[#1e293b] rounded-xl p-4 border border-blue-900/30">
           <h4 className="text-red-400 text-sm font-bold mb-2 flex items-center gap-2">
-            🚨 {t('alerts') || 'Alertas del Sargento Financiero'}
+            🚨 {idioma === 'en' ? 'Financial Sergeant Alerts' : 'Alertas del Sargento Financiero'}
           </h4>
           <div className="space-y-2">
-            {diasCubiertos < 5 && (
+            {diasCubiertos < DIAS_UMBRAL && (
               <p className="text-xs text-yellow-400">
-                {idioma === 'en'
-                  ? `⚠️ ALERT! Your balance covers only ${diasCubiertos} days. Need $${((5 - diasCubiertos) * gastoDiario).toFixed(0)} to reach 5 days.`
-                  : `⚠️ ¡ALERTA! Tu saldo cubre solo ${diasCubiertos} días. Necesitas $${((5 - diasCubiertos) * gastoDiario).toFixed(0)} para llegar a 5 días.`}
+                ⚠️ {idioma === 'en' 
+                  ? `Cash coverage below your plan's target (${DIAS_UMBRAL} days)`
+                  : `Cobertura de caja por debajo del objetivo de tu plan (${DIAS_UMBRAL} días)`}
               </p>
             )}
             {diasInactividad > 3 && (
               <p className="text-xs text-blue-400">
-                {idioma === 'en'
-                  ? `📢 You haven't recorded transactions for ${diasInactividad} days.`
-                  : `📢 Llevas ${diasInactividad} días sin registrar movimientos.`}
+                📢 {idioma === 'en'
+                  ? `${diasInactividad} days without recording operations in the system`
+                  : `${diasInactividad} días sin registrar operaciones en el sistema`}
               </p>
             )}
             {margenNeto < 15 && margenNeto > 0 && (
               <p className="text-xs text-orange-400">
-                {idioma === 'en'
-                  ? `📉 Your net margin is ${margenNeto}%. Below the recommended 15%.`
-                  : `📉 Tu margen neto es ${margenNeto}%. Está por debajo del 15% recomendado.`}
+                📉 {idioma === 'en'
+                  ? `Net margin (${margenNeto}%) below the recommended minimum (15%)`
+                  : `Margen neto (${margenNeto}%) por debajo del mínimo recomendado (15%)`}
               </p>
             )}
-            {productosHueso.length > 0 && (
-              <p className="text-xs text-red-400">🦴 {productosHueso.length} {t('boneProducts')}</p>
+            {productosHueso && productosHueso.length > 0 && (
+              <p className="text-xs text-red-400">
+                🦴 {idioma === 'en'
+                  ? `${productosHueso.length} Bone Products (no rotation)`
+                  : `${productosHueso.length} Productos Hueso (sin rotación)`}
+              </p>
             )}
-            {diasCubiertos >= 5 && diasInactividad <= 3 && margenNeto >= 15 && productosHueso.length === 0 && (
-              <p className="text-xs text-green-400">{t('noCriticalAlerts')}</p>
+            {peorCanal && peorCanalMargen < 30 && (
+              <p className="text-xs text-orange-400">
+                📊 {idioma === 'en'
+                  ? `Channel "${peorCanal}" has low margin (${peorCanalMargen.toFixed(1)}%). Review pricing or commissions.`
+                  : `El canal "${peorCanal}" tiene bajo margen (${peorCanalMargen.toFixed(1)}%). Revisa precios o comisiones.`}
+              </p>
+            )}
+            {canales.length === 1 && canales[0] && (
+              <p className="text-xs text-blue-400">
+                📌 {idioma === 'en'
+                  ? `100% of sales are concentrated in "${canales[0]}". Diversify your sales channels.`
+                  : `El 100% de las ventas están concentradas en "${canales[0]}". Diversifica tus canales de venta.`}
+              </p>
+            )}
+            {!necesitaAccion && diasInactividad <= 3 && margenNeto >= 15 && (!productosHueso || productosHueso.length === 0) && (
+              <p className="text-xs text-green-400">
+                {idioma === 'en'
+                  ? '✅ Operational indicators under control.'
+                  : '✅ Indicadores operativos bajo control.'}
+              </p>
             )}
           </div>
         </div>
 
-        {/* Recomendaciones Estratégicas */}
+        {/* ============================================================
+            RECOMENDACIONES ESTRATÉGICAS - 100% BILINGÜE
+            ============================================================ */}
         <div className="bg-[#1e293b] rounded-xl p-4 border border-blue-900/30">
           <h4 className="text-blue-400 text-sm font-bold mb-2 flex items-center gap-2">
-            💡 {t('strategicRecommendations')}
+            💡 {idioma === 'en' ? 'Strategic Recommendations' : 'Recomendaciones Estratégicas'}
           </h4>
           <div className="space-y-2">
+            
+            {/* ✅ 1. Crisis de liquidez */}
+            {diasCubiertos < 7 && (
+              <p className="text-xs text-red-400">
+                🔥 {idioma === 'en'
+                  ? 'Priority 1: Manage collection of overdue invoices or launch a quick liquidity offer.'
+                  : 'Prioridad 1: Gestionar cobro de facturas vencidas o lanzar oferta de liquidez líquida.'}
+              </p>
+            )}
+            
+            {/* ✅ 2. Sin ventas registradas */}
             {ventasTotales === 0 && (
               <p className="text-xs text-yellow-400">
-                {idioma === 'en'
-                  ? '📢 You haven\'t recorded sales yet. Activate your commercial strategy to start generating revenue.'
-                  : '📢 Aún no has registrado ventas. Activa tu estrategia comercial para empezar a generar ingresos.'}
+                📢 {idioma === 'en'
+                  ? "You haven't recorded sales yet. Activate your commercial strategy to start generating revenue."
+                  : 'Aún no has registrado ventas. Activa tu estrategia comercial para empezar a generar ingresos.'}
               </p>
             )}
-            {productosEstrella.length > 0 && (
+            
+            {/* ✅ 3. Producto estrella */}
+            {productosEstrella && productosEstrella.length > 0 && (
               <p className="text-xs text-green-400">
-                {idioma === 'en'
-                  ? `⭐ Your star product is "${productosEstrella[0]?.nombre}". Allocate marketing budget.`
-                  : `⭐ Tu producto estrella es "${productosEstrella[0]?.nombre}". Destina presupuesto de marketing.`}
+                ⭐ {idioma === 'en'
+                  ? `Boost the product: "${productosEstrella[0]?.nombre}". It's your biggest cash flow generator.`
+                  : `Potencia el producto: "${productosEstrella[0]?.nombre}". Es tu mayor generador de flujo.`}
               </p>
             )}
-            {productosHueso.length > 0 && (
+            
+            {/* ✅ 4. Productos hueso */}
+            {productosHueso && productosHueso.length > 0 && (
               <p className="text-xs text-orange-400">
-                {idioma === 'en'
-                  ? `🦴 You have ${productosHueso.length} products without rotation. Review prices.`
-                  : `🦴 Tienes ${productosHueso.length} productos sin rotación. Revisa precios.`}
+                🦴 {idioma === 'en'
+                  ? `Bone: You have ${productosHueso.length} products without rotation. Liquidate them at cost to recover cash.`
+                  : `Bone: Tienes ${productosHueso.length} referencias sin rotación. Líquidalas al costo para recuperar caja.`}
               </p>
             )}
+            
+            {/* ✅ 5. Margen bajo */}
             {margenNeto < 20 && margenNeto > 0 && (
               <p className="text-xs text-red-400">
-                {idioma === 'en'
-                  ? '💰 Your margins are low. Review costs or selling prices.'
-                  : '💰 Tus márgenes están bajos. Revisa costos o precios de venta.'}
+                💰 {idioma === 'en'
+                  ? 'Your margins are low. Review costs or selling prices.'
+                  : 'Tus márgenes están bajos. Revisa costos o precios de venta.'}
               </p>
             )}
-            {ventasTotales > 0 && productosEstrella.length === 0 && margenNeto >= 20 && (
+
+            {/* ✅ 6. Mejor canal */}
+            {mejorCanal && mejorCanalMargen >= 30 && (
               <p className="text-xs text-green-400">
-                {idioma === 'en'
-                  ? '✅ Everything is in order. Keep it up.'
-                  : '✅ Todo está en orden. Sigue así.'}
+                🎯 {idioma === 'en'
+                  ? `Focus sales on "${mejorCanal}" (${mejorCanalMargen.toFixed(1)}% margin). It's your most profitable channel.`
+                  : `Enfoca las ventas en "${mejorCanal}" (${mejorCanalMargen.toFixed(1)}% margen). Es tu canal más rentable.`}
               </p>
             )}
+
+            {/* ✅ 7. Canal con bajo margen */}
+            {peorCanal && peorCanalMargen < 30 && (
+              <p className="text-xs text-yellow-400">
+                📊 {idioma === 'en'
+                  ? `Channel "${peorCanal}" has low margin (${peorCanalMargen.toFixed(1)}%). Review pricing or renegotiate commissions.`
+                  : `El canal "${peorCanal}" tiene bajo margen (${peorCanalMargen.toFixed(1)}%). Revisa precios o renegocia comisiones.`}
+              </p>
+            )}
+            
           </div>
         </div>
 
@@ -259,6 +394,33 @@ const DashboardInsights = ({
           <p className="text-gray-500 text-xs mt-2">
             {t('vsLastWeek') || 'vs semana pasada'}
           </p>
+
+          {/* Resumen de canales */}
+          {canales.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-slate-700">
+              <p className="text-gray-500 text-[10px] uppercase tracking-wider mb-2">
+                {idioma === 'en' ? 'Channels' : 'Canales'}
+              </p>
+              {canales.slice(0, 3).map(canal => {
+                const data = ventasPorCanal[canal];
+                const porcentaje = ventasTotales > 0 ? ((data.ventas / ventasTotales) * 100) : 0;
+                return (
+                  <div key={canal} className="flex justify-between items-center text-xs py-1">
+                    <span className="text-gray-400 truncate max-w-[80px]">{canal}</span>
+                    <span className="text-gray-500">{(porcentaje).toFixed(0)}%</span>
+                    <span className={`font-bold ${data.margen >= 50 ? 'text-green-400' : data.margen >= 30 ? 'text-yellow-400' : 'text-red-400'}`}>
+                      {data.margen.toFixed(0)}%
+                    </span>
+                  </div>
+                );
+              })}
+              {canales.length > 3 && (
+                <p className="text-gray-500 text-[10px] mt-1">
+                  +{canales.length - 3} {idioma === 'en' ? 'more channels' : 'canales más'}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -44,8 +44,9 @@ const ModalUpgrade = ({ isOpen, onClose, funcionNombre, onSeleccionarPlan, moned
   const esStarterVencido = planActual === 'starter' && diasRestantes <= 0;
   const esStarterActivo = planActual === 'starter' && diasRestantes > 0;
 
-  const paisUsuario = usuarioActual?.pais || 'CO';
-  const usarCOP = paisUsuario === 'CO' || moneda?.codigo === 'COP';
+  // ✅ CORRECCIÓN #1: Prioridad absoluta de moneda.mostrarCOP
+  // Si moneda.mostrarCOP es false, FORZAR USD sin importar la base de datos
+  const usarCOP = moneda?.mostrarCOP !== undefined ? moneda.mostrarCOP : true;
   
   const preciosCOP = {
     pro: 79900,
@@ -53,26 +54,29 @@ const ModalUpgrade = ({ isOpen, onClose, funcionNombre, onSeleccionarPlan, moned
     elite: 499900
   };
   
+  // ✅ CORRECCIÓN #2: Precios USD actualizados según estrategia internacional
   const preciosUSD = {
-    pro: 79.90,
-    business: 199.90,
-    elite: 499.90
+    pro: 29.99,
+    business: 79.99,
+    elite: 199.99
   };
 
+  // ✅ CORRECCIÓN #3: Paquetes de soporte con precios COP y USD actualizados
   const paquetesSoporte = [
-    { id: 'basico', creditos: 5, precioCOP: 9900, precioUSD: 3.99, nombre: { es: 'Básico', en: 'Basic' } },
-    { id: 'frecuente', creditos: 15, precioCOP: 19900, precioUSD: 9.99, nombre: { es: 'Frecuente', en: 'Frequent' } },
-    { id: 'profesional', creditos: 40, precioCOP: 49900, precioUSD: 19.99, nombre: { es: 'Profesional', en: 'Professional' } },
-    { id: 'corporativo', creditos: 100, precioCOP: 99900, precioUSD: 29.99, nombre: { es: 'Corporativo', en: 'Corporate' } }
+    { id: 'basico', creditos: 5, precioCOP: 19900, precioUSD: 4.99, nombre: { es: 'Básico', en: 'Basic' } },
+    { id: 'frecuente', creditos: 15, precioCOP: 49900, precioUSD: 14.99, nombre: { es: 'Frecuente', en: 'Frequent' } },
+    { id: 'profesional', creditos: 40, precioCOP: 99900, precioUSD: 29.99, nombre: { es: 'Profesional', en: 'Professional' } },
+    { id: 'corporativo', creditos: 100, precioCOP: 199900, precioUSD: 69.99, nombre: { es: 'Corporativo', en: 'Corporate' } }
   ];
 
   const lang = idioma === 'en' ? 'en' : 'es';
   
+  // ✅ CORRECCIÓN #4: Formateo con sufijo explícito de moneda para claridad visual
   const formatPrecio = (precioCOP, precioUSD) => {
     if (usarCOP) {
-      return `$${precioCOP.toLocaleString('es-CO')}`;
+      return `$${precioCOP.toLocaleString('es-CO')} COP`;
     } else {
-      return `$${precioUSD.toFixed(2)}`;
+      return `$${precioUSD.toFixed(2)} USD`;
     }
   };
 
@@ -226,7 +230,8 @@ const ModalUpgrade = ({ isOpen, onClose, funcionNombre, onSeleccionarPlan, moned
             {paquetesSoporte.map((paquete) => (
               <div key={paquete.id} className="bg-slate-800/50 p-3 rounded text-center">
                 <p className="text-purple-400 font-bold">{paquete.nombre[lang]}</p>
-                <p className="text-white text-lg font-bold">{usarCOP ? `$${paquete.precioCOP.toLocaleString('es-CO')}` : `$${paquete.precioUSD.toFixed(2)}`}</p>
+                {/* ✅ CORRECCIÓN #4 aplicada también aquí para paquetes de soporte */}
+                <p className="text-white text-lg font-bold">{usarCOP ? `$${paquete.precioCOP.toLocaleString('es-CO')} COP` : `$${paquete.precioUSD.toFixed(2)} USD`}</p>
                 <p className="text-gray-500">+{paquete.creditos} {lang === 'en' ? 'AI queries' : 'consultas IA'}</p>
                 <p className="text-gray-600 text-[10px] mt-1">{lang === 'en' ? 'valid 30 days' : 'vigencia 30 días'}</p>
                 <button

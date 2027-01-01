@@ -1,0 +1,79 @@
+/* MobileTabs.css - Versión corregida para asegurar visibilidad de KPIs */
+
+.mobile-tabs-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100vh;
+}
+
+.mobile-tab-content {
+  flex: 1;
+  padding-bottom: 70px;
+}
+
+.mobile-tab-pane {
+  display: block;
+  width: 100%;
+}
+
+.mobile-section {
+  margin-bottom: 20px;
+  width: 100%;
+  display: block;
+}
+
+/* Forzar visibilidad de KPIs en móvil */
+.kpi-mobile-container {
+  width: 100%;
+  overflow-x: visible;
+}
+
+/* Asegurar que las tarjetas de KPIs no tengan anchos fijos que rompan el layout */
+.kpi-mobile-container > div {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Barra inferior fija */
+.mobile-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #0f172a;
+  border-top: 1px solid #1e293b;
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 12px;
+  z-index: 50;
+}
+
+.mobile-tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 8px 4px;
+  border-radius: 12px;
+  transition: all 0.2s;
+  color: #64748b;
+}
+
+.mobile-tab-item.active {
+  background: #1e293b;
+  color: #06b6d4;
+}
+
+.mobile-tab-icon {
+  font-size: 24px;
+}
+
+.mobile-tab-label {
+  font-size: 10px;
+  font-weight: 500;
+}
+

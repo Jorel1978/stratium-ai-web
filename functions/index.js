@@ -1,14 +1,16 @@
 import { onRequest } from 'firebase-functions/v2/https';
+import { onCall } from 'firebase-functions/v2/https'; // ✅ Nueva importación para Gemini
 import { logger } from 'firebase-functions/v2';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { parseString } from 'xml2js';
+import { GoogleGenerativeAI } from "@google/generative-ai"; // ✅ Nueva importación para Gemini
 
 initializeApp();
 const db = getFirestore();
 
 // ============================================================
-// FUNCIONES AUXILIARES
+// FUNCIONES AUXILIARES (Tu código original)
 // ============================================================
 
 function limpiarXML(xmlRaw) {
@@ -36,7 +38,6 @@ function limpiarXML(xmlRaw) {
 function extraerXMLdeCDATA(xmlContent) {
     if (!xmlContent) return xmlContent;
     
-    // Buscar CDATA que contenga el Invoice
     const cdataRegex = /<!\[CDATA\[\s*(.*?)\s*\]\]>/gs;
     const matches = [...xmlContent.matchAll(cdataRegex)];
     
@@ -94,7 +95,7 @@ function safeNumber(obj, posiblesCaminos, defaultValue = 0) {
 }
 
 // ============================================================
-// DETECCIÓN AUTOMÁTICA DE TIPO
+// DETECCIÓN AUTOMÁTICA DE TIPO (Tu código original)
 // ============================================================
 
 async function detectarTipoFacturaAutomatico(xmlContent, nitEmpresa) {
@@ -157,7 +158,7 @@ async function detectarTipoFacturaAutomatico(xmlContent, nitEmpresa) {
 }
 
 // ============================================================
-// GENERAR CONSECUTIVOS
+// GENERAR CONSECUTIVOS (Tu código original)
 // ============================================================
 
 async function getNextConsecutivoFirestore(userId, tipoFactura, year, month) {
@@ -194,7 +195,7 @@ async function getNextConsecutivoFirestore(userId, tipoFactura, year, month) {
 }
 
 // ============================================================
-// EXTRAER DATOS DEL XML
+// EXTRAER DATOS DEL XML (Tu código original)
 // ============================================================
 
 async function extraerDatosXML(xmlContent, tipoFactura) {
@@ -392,7 +393,7 @@ async function extraerDatosXML(xmlContent, tipoFactura) {
 }
 
 // ============================================================
-// REGISTRAR EN FIRESTORE
+// REGISTRAR EN FIRESTORE (Tu código original)
 // ============================================================
 
 async function registrarTransaccionFirestore(datosFactura, userId, nitEmpresa) {
@@ -447,7 +448,7 @@ async function registrarTransaccionFirestore(datosFactura, userId, nitEmpresa) {
 }
 
 // ============================================================
-// ENDPOINT PRINCIPAL
+// ENDPOINT PRINCIPAL (Tu código original)
 // ============================================================
 
 export const procesarXML = onRequest({ 
@@ -468,7 +469,6 @@ export const procesarXML = onRequest({
     try {
         let { xmlContent, tipoFactura, userId, nitEmpresa } = req.body;
 
-        // ✅ CORRECCIÓN: Forzar conversión a string
         if (typeof xmlContent !== 'string') {
             xmlContent = xmlContent ? xmlContent.toString('utf8') : '';
         }
@@ -478,7 +478,6 @@ export const procesarXML = onRequest({
             return;
         }
 
-        // Limpiar y extraer XML del CDATA
         let xmlLimpio = limpiarXML(xmlContent);
         xmlLimpio = extraerXMLdeCDATA(xmlLimpio);
         
@@ -549,7 +548,7 @@ export const procesarXML = onRequest({
 });
 
 // ============================================================
-// HEALTH CHECK
+// HEALTH CHECK (Tu código original)
 // ============================================================
 
 export const healthCheck = onRequest({ cors: true }, (req, res) => {
@@ -559,3 +558,485 @@ export const healthCheck = onRequest({ cors: true }, (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
+
+// ============================================================
+// 🔥 CEREBRO DE GEMINI PARA EL CHAT (Ventas) + BOT TELEGRAM
+// ============================================================
+
+import axios from 'axios';
+
+const TELEGRAM_TOKEN = "9233769298:AAGYEatulFwCENCV4THH6ZsVs5oii_o33VE";
+
+// 1. Función original de Gemini (sin cambios, genAI ahora por dentro)
+export const interpretarComandoVenta = onCall({ cors: true }, async (request) => {
+  const { texto, idioma } = request.data;
+  
+  const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
+  const model = genAI.getGenerativeModel({ model: "gemini-3.8-flash" });
+
+  const prompt = `
+    Eres un asistente contable y financiero. El usuario te dará una instrucción de venta en lenguaje natural (puede ser español o inglés).
+    Tu trabajo es extraer los datos y devolver SOLO un objeto JSON válido con esta estructura exacta (sin markdown, sin texto extra):
+    {
+      "producto": "nombre del producto",
+      "cantidad": (número entero),
+      "valorTotal": (número entero, sin puntos ni comas),
+      "cliente": "nombre del cliente o 'Cliente General'",
+      "canal": "Mercado Libre o Plataforma Propia o Shopify",
+      "tipoPago": "Contado o Crédito"
+    }
+
+    Si el usuario no menciona el valor total, pon 0. Si no menciona cliente, pon "Cliente General".
+    Si no menciona canal, pon "Plataforma Propia". Si no menciona pago, pon "Contado".
+    
+    Instrucción del usuario: "${texto}"
+  `;
+
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    let text = response.text();
+    
+    text = text.replace(/```json/g, "").replace(/```/g, "").trim();
+    
+    return { success: true, data: JSON.parse(text) };
+  } catch (error) {
+    console.error("Error de Gemini:", error);
+    return { success: false, error: error.message };
+  }
+});
+
+// ============================================================
+// BOT TELEGRAM VENTAS COMPLETO (Catálogo + Carrito + Envío + Pago + Admin + Alertas)
+// ============================================================
+export const telegramVentas = onRequest({ cors: true }, async (req, res) => {
+  try {
+    const update = req.body;
+    const userId = req.query.u;
+    if (!userId) return res.sendStatus(200);
+
+    const userSnap = await db.collection("usuarios").doc(userId).get();
+    if (!userSnap.exists) return res.sendStatus(200);
+    const cfg = userSnap.data();
+    if (!cfg.telegramBotToken || cfg.botActivo === false) return res.sendStatus(200);
+
+    const TOKEN = cfg.telegramBotToken;
+    const ADMIN_ID = String(cfg.telegramAdminChatId || "");
+    const DATOS_PAGO = cfg.datosPago || "Datos de pago no configurados";
+    const IDIOMA = cfg.idiomaBot || "es";
+    const MONEDA = cfg.moneda || "COP";
+
+    const msg = update.message || update.callback_query?.message;
+    if (!msg) return res.sendStatus(200);
+
+    const chatId = String(msg.chat.id);
+    const texto = (update.message?.text || "").trim();
+    const textoLower = texto.toLowerCase();
+    const callback = update.callback_query;
+    const esAdmin = chatId === ADMIN_ID;
+    const T = (es, en) => (IDIOMA === "en" ? en : es);
+
+    if (callback) {
+      await axios.post(`https://api.telegram.org/bot${TOKEN}/answerCallbackQuery`, {
+        callback_query_id: callback.id
+      });
+    }
+
+    const data = callback ? callback.data : textoLower;
+
+    const enviarTG = async (targetChatId, text, inline_keyboard = null) => {
+      const payload = { chat_id: targetChatId, text, parse_mode: "Markdown" };
+      if (inline_keyboard) payload.reply_markup = { inline_keyboard };
+      await axios.post(`https://api.telegram.org/bot${TOKEN}/sendMessage`, payload);
+    };
+
+    const crearPedido = async () => {
+      const carritoSnap = await db.collection("carritos").doc(chatId).get();
+      const items = carritoSnap.exists ? carritoSnap.data().items || [] : [];
+      const clienteSnap = await db.collection("clientes").doc(chatId).get();
+      const datosCliente = clienteSnap.exists ? clienteSnap.data().datos : "Sin datos";
+
+      let total = 0;
+      items.forEach(i => total += i.precio * i.cantidad);
+
+      const pedidoRef = await db.collection("pedidos").add({
+        userId,
+        chatId,
+        clienteDatos: datosCliente,
+        items,
+        total,
+        moneda: MONEDA,
+        estado: "PENDIENTE_PAGO",
+        fecha: new Date().toISOString()
+      });
+
+      await db.collection("carritos").doc(chatId).set({ items: [], paso: "esperando_pago" }, { merge: true });
+
+      await enviarTG(
+        chatId,
+        `💰 *${T("Pedido", "Order")} #${pedidoRef.id.slice(-5)}*\n${T("Total", "Total")}: $${total.toLocaleString()} ${MONEDA}\n\n${T("Transfiere a", "Pay to")}:\n${DATOS_PAGO}\n\n${T("Luego envía la foto del comprobante por aquí.", "Then send the payment receipt photo here.")}`
+      );
+    };
+
+    // 1. CATÁLOGO
+    if (data === "productos" || data === "/start") {
+      const snap = await db.collection("inventario").where("userId", "==", userId).where("cantidad", ">", 0).get();
+      let enviados = 0;
+
+      for (const doc of snap.docs) {
+        const d = doc.data();
+        const pg = d.parametrosGlobales || {};
+        const precio = pg.precioVentaPublico || d.precioVentaPublico || 0;
+        const imagen = pg.imagenUrl || d.imagenUrl || null;
+        const publicar = pg.publicarEnBot ?? d.publicarEnBot ?? true;
+
+        if (precio > 0 && publicar) {
+          enviados++;
+          const botones = [
+            [{ text: T("🛒 Agregar al carrito", "🛒 Add to cart"), callback_data: `add_${doc.id}` }],
+            [{ text: T("🛍️ Ver carrito", "🛍️ View cart"), callback_data: "ver_carrito" }]
+          ];
+
+          if (imagen) {
+            await axios.post(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, {
+              chat_id: chatId,
+              photo: imagen,
+              caption: `*${d.producto}*\n${T("Precio", "Price")}: $${precio.toLocaleString()} ${MONEDA}`,
+              parse_mode: "Markdown",
+              reply_markup: { inline_keyboard: botones }
+            });
+          } else {
+            await enviarTG(chatId, `• *${d.producto}* — $${precio.toLocaleString()} ${MONEDA}`, botones);
+          }
+        }
+      }
+      if (enviados === 0) await enviarTG(chatId, T("No hay productos publicados con precio disponible.", "No published products with price available."));
+    }
+
+    // 2. AGREGAR
+    else if (data && data.startsWith("add_")) {
+      const prodId = data.replace("add_", "");
+      const prodSnap = await db.collection("inventario").doc(prodId).get();
+      if (!prodSnap.exists) return res.sendStatus(200);
+
+      const p = prodSnap.data();
+      const pg = p.parametrosGlobales || {};
+      const precio = pg.precioVentaPublico || p.precioVentaPublico || 0;
+      const nombre = p.producto || "Producto";
+
+      const carritoRef = db.collection("carritos").doc(chatId);
+      const carritoSnap = await carritoRef.get();
+      let carrito = carritoSnap.exists ? carritoSnap.data() : { items: [] };
+      const idx = carrito.items.findIndex(i => i.id === prodId);
+      if (idx >= 0) carrito.items[idx].cantidad += 1;
+      else carrito.items.push({ id: prodId, nombre, precio, cantidad: 1 });
+
+      await carritoRef.set(carrito, { merge: true });
+      await enviarTG(chatId, `✅ *${nombre}* ${T("agregado al carrito.", "added to cart.")}`, [
+        [{ text: T("🛍️ Ver carrito", "🛍️ View cart"), callback_data: "ver_carrito" }]
+      ]);
+    }
+
+    // 3. VER CARRITO
+    else if (data === "ver_carrito" || data === "carrito") {
+      const snap = await db.collection("carritos").doc(chatId).get();
+      const items = snap.exists ? snap.data().items || [] : [];
+      if (!items.length) {
+        await enviarTG(chatId, T("Tu carrito está vacío. Escribe *productos* para ver el catálogo.", "Your cart is empty. Type *productos* to view catalog."));
+      } else {
+        let total = 0;
+        let lines = `🛒 *${T("Tu carrito", "Your cart")}:*\n\n`;
+        items.forEach(i => {
+          total += i.precio * i.cantidad;
+          lines += `• ${i.nombre} x${i.cantidad} — $${(i.precio * i.cantidad).toLocaleString()} ${MONEDA}\n`;
+        });
+        lines += `\n*${T("Total", "Total")}: $${total.toLocaleString()} ${MONEDA}*`;
+        await enviarTG(chatId, lines, [
+          [{ text: T("📝 Registrar envío y pagar", "📝 Shipping & pay"), callback_data: "pagar" }],
+          [{ text: T("🗑️ Vaciar carrito", "🗑️ Empty cart"), callback_data: "vaciar_carrito" }]
+        ]);
+      }
+    }
+
+    // 4. VACIAR
+    else if (data === "vaciar_carrito") {
+      await db.collection("carritos").doc(chatId).set({ items: [] });
+      await enviarTG(chatId, T("🗑️ Carrito vaciado.", "🗑️ Cart emptied."));
+    }
+
+    // 5. PAGAR
+    else if (data === "pagar") {
+      const clienteSnap = await db.collection("clientes").doc(chatId).get();
+      if (clienteSnap.exists && clienteSnap.data().direccion) {
+        await enviarTG(chatId, `${T("📦 Usaremos tus datos guardados", "📦 We'll use your saved data")}:\n${clienteSnap.data().datos}\n\n${T("¿Confirmas?", "Confirm?")}`, [
+          [{ text: T("✅ Sí, confirmar", "✅ Yes, confirm"), callback_data: "confirmar_datos" }],
+          [{ text: T("✏️ Cambiar datos", "✏️ Change data"), callback_data: "pedir_datos" }]
+        ]);
+      } else {
+        await db.collection("carritos").doc(chatId).set({ paso: "esperando_datos" }, { merge: true });
+        await enviarTG(chatId, T("📝 Escribe tus datos así:\n\n*Nombre, Dirección, Teléfono*", "📝 Write your data like this:\n\n*Name, Address, Phone*"));
+      }
+    }
+
+    // 6. CAMBIAR DATOS
+    else if (data === "pedir_datos") {
+      await db.collection("carritos").doc(chatId).set({ paso: "esperando_datos" }, { merge: true });
+      await enviarTG(chatId, T("📝 Escribe tus datos así:\n\n*Nombre, Dirección, Teléfono*", "📝 Write your data like this:\n\n*Name, Address, Phone*"));
+    }
+
+    // 7. CONFIRMAR DATOS
+    else if (data === "confirmar_datos") {
+      await crearPedido();
+    }
+
+    // 8. RECIBIR DATOS
+    else if (texto && (await db.collection("carritos").doc(chatId).get()).data()?.paso === "esperando_datos") {
+      await db.collection("clientes").doc(chatId).set({
+        datos: texto,
+        direccion: texto,
+        actualizado: new Date().toISOString()
+      }, { merge: true });
+      await db.collection("carritos").doc(chatId).set({ paso: "esperando_pago" }, { merge: true });
+      await crearPedido();
+    }
+
+    // 9. RECIBIR COMPROBANTE Y ENVIAR BOTÓN SOLO AL ADMIN
+    else if (update.message && update.message.photo) {
+      const fileId = update.message.photo[update.message.photo.length - 1].file_id;
+      const pedidosSnap = await db.collection("pedidos")
+        .where("userId", "==", userId)
+        .where("chatId", "==", chatId)
+        .where("estado", "==", "PENDIENTE_PAGO")
+        .orderBy("fecha", "desc")
+        .limit(1).get();
+
+      if (!pedidosSnap.empty) {
+        const pedidoDoc = pedidosSnap.docs[0];
+        const pedido = pedidoDoc.data();
+        await pedidoDoc.ref.update({ comprobanteFileId: fileId, estado: "PAGO_REPORTADO" });
+        await enviarTG(chatId, `✅ ${T("Comprobante recibido del pedido", "Receipt received for order")} #${pedidoDoc.id.slice(-5)}.`);
+
+        if (ADMIN_ID) {
+          const botonesAdmin = [
+            [{ text: "✅ Confirmar pago", callback_data: `confirmar_pedido_${pedidoDoc.id}` }],
+            [{ text: "❌ Rechazar", callback_data: `rechazar_pedido_${pedidoDoc.id}` }]
+          ];
+          await axios.post(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, {
+            chat_id: ADMIN_ID,
+            photo: fileId,
+            caption: `🔔 *${T("Nuevo pago reportado", "New payment reported")}*\n${T("Pedido", "Order")}: #${pedidoDoc.id.slice(-5)}\n${T("Cliente", "Customer")}: ${pedido.clienteDatos}\n${T("Total", "Total")}: $${pedido.total.toLocaleString()} ${MONEDA}`,
+            parse_mode: "Markdown",
+            reply_markup: { inline_keyboard: botonesAdmin }
+          });
+        }
+      } else {
+        await enviarTG(chatId, T("No encontré un pedido pendiente para este comprobante.", "No pending order found for this receipt."));
+      }
+    }
+
+    // 10. BOTÓN CONFIRMAR PAGO (REGISTRA VENTA FINANCIERA + DESCUENTA STOCK)
+    else if (data && data.startsWith("confirmar_pedido_")) {
+      if (!esAdmin) {
+        await enviarTG(chatId, T("⛔ Solo el vendedor puede confirmar pagos.", "⛔ Only seller can confirm payments."));
+        return res.sendStatus(200);
+      }
+
+      const pedidoId = data.replace("confirmar_pedido_", "");
+      const pedidoRef = db.collection("pedidos").doc(pedidoId);
+      const pedidoSnap = await pedidoRef.get();
+      if (!pedidoSnap.exists) return res.sendStatus(200);
+
+      const pedido = pedidoSnap.data();
+      const productosDetalle = [];
+      let totalVenta = 0;
+      let totalCosto = 0;
+
+      for (const item of pedido.items || []) {
+        const prodRef = db.collection("inventario").doc(item.id);
+        const prodSnap = await prodRef.get();
+        let costoUnit = 0;
+        let stockRestante = 0;
+
+        if (prodSnap.exists) {
+          const pd = prodSnap.data();
+          costoUnit = pd.costoUnitario || pd.costoProduccion || 0;
+          const stockActual = pd.cantidad || 0;
+          stockRestante = Math.max(0, stockActual - item.cantidad);
+          await prodRef.update({ cantidad: stockRestante });
+        }
+
+        const totalLinea = item.precio * item.cantidad;
+        const costoLinea = costoUnit * item.cantidad;
+        totalVenta += totalLinea;
+        totalCosto += costoLinea;
+
+        productosDetalle.push({
+          nombre: item.nombre,
+          cantidad: item.cantidad,
+          precioUnitario: item.precio,
+          totalLinea,
+          costoUnitario: costoUnit,
+          costoTotalLinea: costoLinea,
+          utilidadLinea: totalLinea - costoLinea,
+          stockRestante
+        });
+      }
+
+      const utilidadTotal = totalVenta - totalCosto;
+      const margenPorcentaje = totalVenta > 0 ? (utilidadTotal / totalVenta) * 100 : 0;
+      const fechaHoy = new Date().toISOString().split("T")[0];
+      const referencia = `TG-${pedidoId.slice(-5).toUpperCase()}`;
+
+      // REGISTRAR LA VENTA EN STRATIUM (transacciones)
+      const transaccionRef = await db.collection("transacciones").add({
+        success: true,
+        tipoTransaccion: "VENTA",
+        estado: "ACTIVA",
+        origen: "BOT_TELEGRAM",
+        referencia,
+        pedidoId,
+        userId,
+        nitEmpresa: cfg.nit || "",
+        fechaRegistro: new Date().toISOString(),
+        fechaFactura: fechaHoy,
+        numeroFactura: referencia,
+        cliente: pedido.clienteDatos || "Cliente Telegram",
+        nitCliente: "",
+        proveedor: "",
+        nitProveedor: "",
+        subtotalBruto: totalVenta,
+        totalFactura: totalVenta,
+        totalPagarRecibir: totalVenta,
+        costoTotalVenta: totalCosto,
+        utilidadBruta: utilidadTotal,
+        margenPorcentaje: Number(margenPorcentaje.toFixed(2)),
+        canal: "Telegram",
+        moneda: MONEDA,
+        productos: productosDetalle,
+        procesadoEn: new Date().toISOString(),
+        esAttachedDocument: false
+      });
+
+      // Registrar también en registros para que los reportes diarios lo detecten
+      await db.collection("registros").add({
+  userId,
+  tipo: "ingreso",
+  origen: "TELEGRAM",
+  referencia,
+  pedidoId,
+  monto: totalVenta,
+  valor: totalVenta,
+  costo: totalCosto,
+  utilidad: utilidadTotal,
+  margen: Number(margenPorcentaje.toFixed(2)),
+  cliente: pedido.clienteDatos || "Cliente Telegram",
+  fecha: new Date(),
+  moneda: MONEDA
+});
+
+      await pedidoRef.update({
+        estado: "PAGADO",
+        transaccionId: transaccionRef.id,
+        referencia,
+        utilidad: utilidadTotal,
+        margen: Number(margenPorcentaje.toFixed(2))
+      });
+
+      // MENSAJE DE DEMOSTRACIÓN AL VENDEDOR
+      let despacho = `✅ *${T("VENTA REGISTRADA EN STRATIUM", "SALE RECORDED IN STRATIUM")}*\n`;
+      despacho += `Ref: *${referencia}* (Pedido #${pedidoId.slice(-5)})\n`;
+      despacho += `👤 ${T("Cliente", "Customer")}: ${pedido.clienteDatos || "N/A"}\n\n`;
+      productosDetalle.forEach(p => {
+        despacho += `• ${p.nombre} x${p.cantidad}: Venta $${p.totalLinea.toLocaleString()} | Costo $${p.costoTotalLinea.toLocaleString()} | Utilidad $${p.utilidadLinea.toLocaleString()} | Stock restante: ${p.stockRestante}\n`;
+      });
+      despacho += `\n💰 Ingreso total: $${totalVenta.toLocaleString()} ${MONEDA}`;
+      despacho += `\n📦 Costo total: $${totalCosto.toLocaleString()} ${MONEDA}`;
+      despacho += `\n📈 Utilidad: $${utilidadTotal.toLocaleString()} ${MONEDA} (${margenPorcentaje.toFixed(2)}%)`;
+      despacho += `\n🚚 *${T("Despachar a", "Ship to")}:* ${pedido.clienteDatos || "N/A"}`;
+
+      await enviarTG(chatId, despacho);
+
+      if (pedido.chatId) {
+        await enviarTG(
+          pedido.chatId,
+          `🎉 ${T("¡Pago confirmado! Tu pedido", "Payment confirmed! Your order")} #${pedidoId.slice(-5)} (${referencia}) ${T("fue registrado y será despachado.", "was recorded and will be shipped.")}`
+        );
+      }
+    }
+
+    // 11. BOTÓN RECHAZAR
+    else if (data && data.startsWith("rechazar_pedido_")) {
+      if (!esAdmin) {
+        await enviarTG(chatId, T("⛔ Solo el vendedor puede rechazar pagos.", "⛔ Only seller can reject payments."));
+        return res.sendStatus(200);
+      }
+
+      const pedidoId = data.replace("rechazar_pedido_", "");
+      const pedidoRef = db.collection("pedidos").doc(pedidoId);
+      const pedidoSnap = await pedidoRef.get();
+      if (!pedidoSnap.exists) return res.sendStatus(200);
+
+      const pedido = pedidoSnap.data();
+      await pedidoRef.update({ estado: "RECHAZADO" });
+      await enviarTG(chatId, `❌ ${T("Pedido", "Order")} #${pedidoId.slice(-5)} ${T("rechazado.", "rejected.")}`);
+
+      if (pedido.chatId) {
+        await enviarTG(
+          pedido.chatId,
+          `❌ ${T("El pago de tu pedido", "The payment for your order")} #${pedidoId.slice(-5)} ${T("fue rechazado. Contacta al vendedor.", "was rejected. Contact the seller.")}`
+        );
+      }
+    }
+
+    // 12. ADMIN TEXTO (inventario / alertas)
+    else if (esAdmin && textoLower === "inventario") {
+      const snap = await db.collection("inventario").where("userId", "==", userId).get();
+      let msgInv = `📦 *${T("Inventario", "Inventory")}:*\n\n`;
+      snap.forEach(doc => {
+        const d = doc.data();
+        msgInv += `• ${d.producto} | Stock: ${d.cantidad} | ${T("Costo", "Cost")}: $${(d.costoProduccion || d.costoUnitario || 0).toLocaleString()} ${MONEDA}\n`;
+      });
+      await enviarTG(chatId, msgInv);
+    }
+
+    else if (esAdmin && textoLower === "alertas") {
+      const snap = await db.collection("inventario").where("userId", "==", userId).get();
+      const ahora = new Date();
+      let alertas = `🚨 *${T("Alertas de rotación", "Rotation alerts")}:*\n\n`;
+      snap.forEach(doc => {
+        const d = doc.data();
+        const ingreso = d.fechaIngreso ? new Date(d.fechaIngreso) : null;
+        const dias = ingreso ? Math.floor((ahora - ingreso) / (1000 * 60 * 60 * 24)) : 0;
+        const m = d.metadata || {};
+        if (d.cantidad > 0 && dias >= 30) {
+          const fase = dias >= 90 ? m.precioFase90_10 : dias >= 60 ? m.precioFase60_30 : m.precioFase30_40;
+          alertas += `• ${d.producto}: ${dias} ${T("días sin rotar. Precio sugerido", "days idle. Suggested price")}: $${(fase || 0).toLocaleString()} ${MONEDA}\n`;
+        }
+      });
+      await enviarTG(chatId, alertas.includes("\n•") ? alertas : T("Sin alertas críticas.", "No critical alerts."));
+    }
+
+    else {
+      if (!esAdmin && (textoLower === "inventario" || textoLower === "alertas" || textoLower.startsWith("/confirmar"))) {
+        await enviarTG(chatId, T("⛔ No tienes permiso para usar ese comando.", "⛔ You don't have permission."));
+      } else if (textoLower !== "productos") {
+        await enviarTG(chatId, T("Escribe *productos* para ver el catálogo.", "Type *productos* to view catalog."));
+      }
+    }
+
+    res.sendStatus(200);
+  } catch (error) {
+    logger.error("Error en telegramVentas:", error);
+    res.status(500).send(error.message);
+  }
+});
+
+
+
+
+
+
+
+
+
+

@@ -15,7 +15,7 @@ const PROVISION_PORCENTAJE = 0.15;
 
 const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
   const { t } = useTranslation();
-  const idiomaActual = t('idioma') === 'en' ? 'en' : 'es';
+  // ✅ Usamos la prop 'idioma' directamente en lugar de idiomaActual
   
   const { configuracion, cargandoConfig } = useAuditEngine(usuarioActual);
   
@@ -78,19 +78,19 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
       'MERCADO_LIBRE': 'Mercado Libre',
       'AMAZON': 'Amazon',
       'SHOPIFY': 'Shopify',
-      'PROPIA': idiomaActual === 'en' ? 'Own Platform' : 'Plataforma Propia',
-      'CUSTOM': configuracion?.comisionPersonalizadaNombre || (idiomaActual === 'en' ? 'Custom Channel' : 'Canal Personalizado')
+      'PROPIA': idioma === 'en' ? 'Own Platform' : 'Plataforma Propia',
+      'CUSTOM': configuracion?.comisionPersonalizadaNombre || (idioma === 'en' ? 'Custom Channel' : 'Canal Personalizado')
     };
     return nombres[plataforma] || plataforma;
   };
 
   const getNombreRegion = () => {
     const nombres = {
-      'AMERICA_SUR': idiomaActual === 'en' ? 'South America' : 'América del Sur',
-      'CENTROAMERICA_CARIBE': idiomaActual === 'en' ? 'Central America & Caribbean' : 'Centroamérica y Caribe',
-      'NORTEAMERICA': idiomaActual === 'en' ? 'North America' : 'Norteamérica',
-      'EUROPA': idiomaActual === 'en' ? 'Europe' : 'Europa',
-      'DEFAULT': idiomaActual === 'en' ? 'International' : 'Internacional'
+      'AMERICA_SUR': idioma === 'en' ? 'South America' : 'América del Sur',
+      'CENTROAMERICA_CARIBE': idioma === 'en' ? 'Central America & Caribbean' : 'Centroamérica y Caribe',
+      'NORTEAMERICA': idioma === 'en' ? 'North America' : 'Norteamérica',
+      'EUROPA': idioma === 'en' ? 'Europe' : 'Europa',
+      'DEFAULT': idioma === 'en' ? 'International' : 'Internacional'
     };
     return nombres[region] || region;
   };
@@ -165,7 +165,7 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
   const handleProcesar = useCallback(async () => {
     const productosValidos = productos.filter(p => p.nombre?.trim() && parseInt(p.cantidad) > 0);
     if (productosValidos.length === 0) {
-      alert(idiomaActual === 'en' ? '⚠️ Add at least one valid product' : '⚠️ Agrega al menos un producto válido');
+      alert(idioma === 'en' ? '⚠️ Add at least one valid product' : '⚠️ Agrega al menos un producto válido');
       return;
     }
 
@@ -179,7 +179,7 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
       const gastosAdicionales = parseFloat(costosGlobales.gastosFijosAdicionales) || 0;
 
       if (horasLaboralesLote <= 0) {
-        alert(idiomaActual === 'en' ? '⚠️ Total Batch Hours is required' : '⚠️ Debes ingresar las Horas Totales del Lote');
+        alert(idioma === 'en' ? '⚠️ Total Batch Hours is required' : '⚠️ Debes ingresar las Horas Totales del Lote');
         setCalculando(false);
         return;
       }
@@ -259,7 +259,7 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
         let estrategiaBanner = null;
 
         const generarMensajeEstrategia = (dias, precio, margen) => {
-          if (idiomaActual === 'en') {
+          if (idioma === 'en') {
             return `⚠️ Product with ${dias} days in stock and negative margin. Suggested price: ${formatMoney(precio)} (${margen}% margin)`;
           }
           return `⚠️ Producto con ${dias} días en stock y margen negativo. Precio sugerido: ${formatMoney(precio)} (margen ${margen}%)`;
@@ -267,20 +267,20 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
 
         if (utilidadNetaAuditada <= 0 || diasEnStock >= 90) {
           estadoColor = 'red';
-          estadoTexto = idiomaActual === 'en' ? '⚠️ RISK' : '⚠️ RIESGO';
+          estadoTexto = idioma === 'en' ? '⚠️ RISK' : '⚠️ RIESGO';
           estrategiaBanner = {
-            tipo: idiomaActual === 'en' ? 'URGENT CLEARANCE' : 'REMATE URGENTE',
+            tipo: idioma === 'en' ? 'URGENT CLEARANCE' : 'REMATE URGENTE',
             mensaje: generarMensajeEstrategia(diasEnStock, precioFase90_10, 10),
             precioSugerido: precioFase90_10,
             margenSugerido: 10
           };
         } else if (puntoEquilibrio !== Infinity && cantidad < puntoEquilibrio) {
           estadoColor = 'orange';
-          estadoTexto = idiomaActual === 'en' ? '⚠️ OBSERVED - INSUFFICIENT LOT' : '⚠️ OBSERVADO - LOTE INSUFICIENTE';
+          estadoTexto = idioma === 'en' ? '⚠️ OBSERVED - INSUFFICIENT LOT' : '⚠️ OBSERVADO - LOTE INSUFICIENTE';
           const cobertura = Math.round((cantidad / puntoEquilibrio) * 100);
           estrategiaBanner = {
-            tipo: idiomaActual === 'en' ? 'SCALING NEEDED' : 'NECESITA ESCALAR',
-            mensaje: idiomaActual === 'en'
+            tipo: idioma === 'en' ? 'SCALING NEEDED' : 'NECESITA ESCALAR',
+            mensaje: idioma === 'en'
               ? `⚠️ You need to produce ${puntoEquilibrio - cantidad} more units to reach break-even point. Current lot covers ${cobertura}% of fixed costs.`
               : `⚠️ Necesitas producir ${puntoEquilibrio - cantidad} unidades más para alcanzar el punto de equilibrio. El lote actual cubre el ${cobertura}% de los costos fijos.`,
             precioSugerido: null,
@@ -288,28 +288,28 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
           };
         } else if (diasEnStock >= 60 || margenAuditado < 10) {
           estadoColor = 'red';
-          estadoTexto = idiomaActual === 'en' ? '⚠️ RISK' : '⚠️ RIESGO';
+          estadoTexto = idioma === 'en' ? '⚠️ RISK' : '⚠️ RIESGO';
           estrategiaBanner = {
-            tipo: idiomaActual === 'en' ? 'LIQUIDATION' : 'LIQUIDACIÓN',
+            tipo: idioma === 'en' ? 'LIQUIDATION' : 'LIQUIDACIÓN',
             mensaje: generarMensajeEstrategia(diasEnStock, precioFase60_30, 30),
             precioSugerido: precioFase60_30,
             margenSugerido: 30
           };
         } else if (diasEnStock >= 30 || margenAuditado < 20) {
           estadoColor = 'orange';
-          estadoTexto = idiomaActual === 'en' ? '⚡ OPTIMAL' : '⚡ ÓPTIMO';
+          estadoTexto = idioma === 'en' ? '⚡ OPTIMAL' : '⚡ ÓPTIMO';
           estrategiaBanner = {
-            tipo: idiomaActual === 'en' ? 'EARLY WARNING' : 'ALERTA TEMPRANA',
+            tipo: idioma === 'en' ? 'EARLY WARNING' : 'ALERTA TEMPRANA',
             mensaje: generarMensajeEstrategia(diasEnStock, precioFase30_40, 40),
             precioSugerido: precioFase30_40,
             margenSugerido: 40
           };
         } else if (margenAuditado >= 30) {
           estadoColor = 'green';
-          estadoTexto = idiomaActual === 'en' ? '🌟 PROFITABLE' : '🌟 RENTABLE';
+          estadoTexto = idioma === 'en' ? '🌟 PROFITABLE' : '🌟 RENTABLE';
         } else if (margenAuditado >= 20) {
           estadoColor = 'orange';
-          estadoTexto = idiomaActual === 'en' ? '⚡ OPTIMAL' : '⚡ ÓPTIMO';
+          estadoTexto = idioma === 'en' ? '⚡ OPTIMAL' : '⚡ ÓPTIMO';
         }
 
         resultados.push({
@@ -387,20 +387,21 @@ const ProduccionForm = ({ usuarioActual, idioma, onSuccess, onError }) => {
 
     } catch (error) {
       console.error('Error en auditoría:', error);
-      alert(idiomaActual === 'en' ? '❌ Audit error' : '❌ Error al auditar');
+      alert(idioma === 'en' ? '❌ Audit error' : '❌ Error al auditar');
     } finally {
       setCalculando(false);
     }
-  }, [productos, costosGlobales, gastosFijosMensuales, absorcionAcumulada, factorPrestacional, plataforma, region, idiomaActual, formatMoney]);
+  }, [productos, costosGlobales, gastosFijosMensuales, absorcionAcumulada, factorPrestacional, plataforma, region, idioma, formatMoney]);
 
  // ==================== PERSISTENCIA - VERSIÓN SIMPLIFICADA Y FUNCIONAL ====================
+// CORREGIDO: Separación de costo de producción y comisión del canal
 const handleGuardar = useCallback(async () => {
   if (!resultadosAuditoria.length) {
-    alert(idiomaActual === 'en' ? '⚠️ Audit first' : '⚠️ Audita primero');
+    alert(idioma === 'en' ? '⚠️ Audit first' : '⚠️ Audita primero');
     return;
   }
   if (!usuarioActual?.uid) {
-    alert(idiomaActual === 'en' ? '⚠️ You must log in' : '⚠️ Debes iniciar sesión');
+    alert(idioma === 'en' ? '⚠️ You must log in' : '⚠️ Debes iniciar sesión');
     return;
   }
   
@@ -451,7 +452,7 @@ const handleGuardar = useCallback(async () => {
       userId: usuarioActual.uid,
       version: 'v3.0-International',
       pais: paisCodigo,
-      idioma: idiomaActual,
+      idioma: idioma,
       resumen: { 
         totalProductos: resultadosAuditoria.length, 
         utilidadTotal: resumenAbsorcion?.contribucionLoteActual || 0,
@@ -469,6 +470,18 @@ const handleGuardar = useCallback(async () => {
     // SEGUNDO: Guardar cada compra y actualizar inventario
     // ============================================================
     for (const prod of resultadosAuditoria) {
+      // ============================================================
+      // ✅ NUEVO: Calcular costo de producción SIN comisión
+      // ============================================================
+      const costoProduccionSinComision = roundMoney(
+        prod.laborUnitario + 
+        prod.cifUnitario + 
+        prod.materialesUnitarios + 
+        prod.provisionImprevistos
+      );
+      
+      const comisionPesos = roundMoney(prod.comisionUnitaria);
+      
       // 2.1 Guardar compra/egreso
       const compraRef = doc(collection(db, 'compras'));
       await setDoc(compraRef, {
@@ -491,7 +504,10 @@ const handleGuardar = useCallback(async () => {
           diasEnStock: prod.diasEnStock || 0,
           laborUnitario: prod.laborUnitario,
           realCostPerHour: resumenAbsorcion?.realCostPerHour || 0,
-          parametrosUsados: prod.parametrosUsados || {}
+          parametrosUsados: prod.parametrosUsados || {},
+          // ✅ Nuevos campos en auditoría
+          costoProduccionSinComision: costoProduccionSinComision,
+          comisionPesos: comisionPesos
         }
       });
       
@@ -504,11 +520,21 @@ const handleGuardar = useCallback(async () => {
       const snapshot = await getDocs(inventarioQuery);
       
       if (snapshot.empty) {
-        // Nuevo producto - crear
+        // ============================================================
+        // NUEVO PRODUCTO - Guardar con costos separados
+        // ============================================================
         await setDoc(doc(collection(db, 'inventario')), {
           producto: prod.nombre, 
-          cantidad: prod.cantidad, 
+          cantidad: prod.cantidad,
+          
+          // ✅ NUEVOS CAMPOS: Costo de producción y comisión separados
+          costoProduccion: costoProduccionSinComision,
+          comisionPlataforma: comisionPesos,
+          plataformaVenta: prod.plataforma,
+          
+          // ✅ MANTENER por compatibilidad (NO romper)
           costoUnitario: roundMoney(prod.costoVariableTotal),
+          
           precioVentaReferencia: prod.precioVenta,
           margenReferencia: prod.margenAuditado,
           userId: usuarioActual.uid, 
@@ -534,19 +560,39 @@ const handleGuardar = useCallback(async () => {
           }
         });
       } else {
-        // Producto existente - actualizar con promedio ponderado
+        // ============================================================
+        // PRODUCTO EXISTENTE - Actualizar con promedio ponderado
+        // ============================================================
         const docRef = snapshot.docs[0].ref;
         const actual = snapshot.docs[0].data();
         const cantidadAnterior = actual.cantidad || 0;
-        const costoAnterior = roundMoney(cantidadAnterior * (actual.costoUnitario || 0));
-        const costoNuevoLote = roundMoney(prod.cantidad * prod.costoVariableTotal);
+        
+        // ✅ Calcular nuevo costo de producción (sin comisión) - promedio ponderado
+        const costoProduccionAnterior = roundMoney(cantidadAnterior * (actual.costoProduccion || actual.costoUnitario || 0));
+        const costoProduccionNuevoLote = roundMoney(prod.cantidad * costoProduccionSinComision);
         const nuevaCant = cantidadAnterior + prod.cantidad;
-        const nuevoCostoUnitario = roundMoney((costoAnterior + costoNuevoLote) / nuevaCant);
+        const nuevoCostoProduccion = roundMoney((costoProduccionAnterior + costoProduccionNuevoLote) / nuevaCant);
+        
+        // ✅ Calcular nueva comisión - promedio ponderado
+        const comisionAnterior = roundMoney(cantidadAnterior * (actual.comisionPlataforma || 0));
+        const comisionNueva = roundMoney(prod.cantidad * comisionPesos);
+        const nuevaComisionPromedio = roundMoney((comisionAnterior + comisionNueva) / nuevaCant);
+        
+        // ✅ Costo total con comisión (para compatibilidad)
+        const nuevoCostoUnitario = roundMoney(nuevoCostoProduccion + nuevaComisionPromedio);
         
         await updateDoc(docRef, {
           cantidad: nuevaCant,
+          
+          // ✅ NUEVOS CAMPOS
+          costoProduccion: nuevoCostoProduccion,
+          comisionPlataforma: nuevaComisionPromedio,
+          plataformaVenta: prod.plataforma,
+          
+          // ✅ MANTENER por compatibilidad
           costoUnitario: nuevoCostoUnitario,
           costoTotal: roundMoney(nuevoCostoUnitario * nuevaCant),
+          
           precioVentaReferencia: prod.precioVenta || actual.precioVentaReferencia,
           margenReferencia: prod.margenAuditado || actual.margenReferencia,
           fechaModificacion: serverTimestamp(),
@@ -566,7 +612,7 @@ const handleGuardar = useCallback(async () => {
       }
     }
     
-    const mensajeExito = idiomaActual === 'en' 
+    const mensajeExito = idioma === 'en' 
       ? '✅ Lot successfully registered with global financial precision.'
       : '✅ Lote registrado correctamente con precisión financiera global.';
     alert(mensajeExito);
@@ -582,12 +628,12 @@ const handleGuardar = useCallback(async () => {
     
   } catch (e) {
     console.error('Error al guardar:', e);
-    alert('❌ ' + (idiomaActual === 'en' ? 'Error saving: ' : 'Error al guardar: ') + e.message);
+    alert('❌ ' + (idioma === 'en' ? 'Error saving: ' : 'Error al guardar: ') + e.message);
     if (onError) onError(e);
   } finally {
     setLoading(false);
   }
-}, [resultadosAuditoria, resumenAbsorcion, usuarioActual, db, absorcionAcumulada, onSuccess, onError, paisCodigo, configRegional, idiomaActual]);
+}, [resultadosAuditoria, resumenAbsorcion, usuarioActual, db, absorcionAcumulada, onSuccess, onError, paisCodigo, configRegional, idioma]);
 
   // ==================== COMPONENTE UI ====================
   const AuditoriaCard = ({ prod }) => {
@@ -608,11 +654,11 @@ const handleGuardar = useCallback(async () => {
               {prod.nota && <span className="text-xs text-gray-400 font-normal bg-slate-800 px-2 py-1 rounded ml-2">{prod.nota}</span>}
             </h3>
             <p className="text-gray-400 text-sm mt-1">
-              {t('quantity') || (idiomaActual === 'en' ? 'Quantity' : 'Cantidad')}: {prod.cantidad} und •
-              {t('assignedEffort') || (idiomaActual === 'en' ? 'Assigned Effort' : 'Esfuerzo Asignado')}: {prod.horasProducto}h •
-              {t('price') || (idiomaActual === 'en' ? 'Price' : 'Precio')}: {formatMoney(prod.precioVenta)} •
-              {t('channel') || (idiomaActual === 'en' ? 'Channel' : 'Canal')}: {prod.plataforma} ({prod.comisionLetrero})
-              {prod.diasEnStock > 0 && ` • 📆 ${prod.diasEnStock} ${idiomaActual === 'en' ? 'days in stock' : 'días en stock'}`}
+              {t('quantity') || (idioma === 'en' ? 'Quantity' : 'Cantidad')}: {prod.cantidad} und •
+              {t('assignedEffort') || (idioma === 'en' ? 'Assigned Effort' : 'Esfuerzo Asignado')}: {prod.horasProducto}h •
+              {t('price') || (idioma === 'en' ? 'Price' : 'Precio')}: {formatMoney(prod.precioVenta)} •
+              {t('channel') || (idioma === 'en' ? 'Channel' : 'Canal')}: {prod.plataforma} ({prod.comisionLetrero})
+              {prod.diasEnStock > 0 && ` • 📆 ${prod.diasEnStock} ${idioma === 'en' ? 'days in stock' : 'días en stock'}`}
             </p>
           </div>
           <div className={`px-3 py-1 rounded-full text-xs font-bold border ${borderColor.replace('bg-', 'text-').split(' ')[0]} ${prod.estadoColor === 'red' ? 'bg-red-500/20' : prod.estadoColor === 'orange' ? 'bg-orange-500/20' : 'bg-green-500/20'}`}>
@@ -623,7 +669,7 @@ const handleGuardar = useCallback(async () => {
         {prod.estrategiaBanner && (
           <div className={`mb-4 p-3 rounded-lg ${prod.estadoColor === 'red' ? 'bg-red-900/50 border border-red-500' : 'bg-yellow-900/50 border border-yellow-500'}`}>
             <p className="text-sm font-bold text-yellow-300 flex items-center gap-2">
-              <span>💡</span> {t('suggestedStrategy') || (idiomaActual === 'en' ? 'SUGGESTED STRATEGY:' : 'ESTRATEGIA SUGERIDA:')}
+              <span>💡</span> {t('suggestedStrategy') || (idioma === 'en' ? 'SUGGESTED STRATEGY:' : 'ESTRATEGIA SUGERIDA:')}
             </p>
             <p className="text-xs text-white mt-1">{prod.estrategiaBanner.mensaje}</p>
             {prod.estrategiaBanner.precioSugerido && (
@@ -633,15 +679,15 @@ const handleGuardar = useCallback(async () => {
                   <p className="text-green-400 font-bold">{formatMoney(prod.precioIdeal50)}</p>
                 </div>
                 <div className="bg-slate-800 p-2 rounded text-center">
-                  <p className="text-gray-400">{t('phase30_40') || (idiomaActual === 'en' ? '30 days (40%)' : '30 días (40%)')}</p>
+                  <p className="text-gray-400">{t('phase30_40') || (idioma === 'en' ? '30 days (40%)' : '30 días (40%)')}</p>
                   <p className="text-cyan-400 font-bold">{formatMoney(prod.precioFase30_40)}</p>
                 </div>
                 <div className="bg-slate-800 p-2 rounded text-center">
-                  <p className="text-gray-400">{t('phase60_30') || (idiomaActual === 'en' ? '60 days (30%)' : '60 días (30%)')}</p>
+                  <p className="text-gray-400">{t('phase60_30') || (idioma === 'en' ? '60 days (30%)' : '60 días (30%)')}</p>
                   <p className="text-yellow-400 font-bold">{formatMoney(prod.precioFase60_30)}</p>
                 </div>
                 <div className="bg-slate-800 p-2 rounded text-center">
-                  <p className="text-gray-400">{t('phase90_10') || (idiomaActual === 'en' ? '90 days (10%)' : '90 días (10%)')}</p>
+                  <p className="text-gray-400">{t('phase90_10') || (idioma === 'en' ? '90 days (10%)' : '90 días (10%)')}</p>
                   <p className="text-red-400 font-bold">{formatMoney(prod.precioFase90_10)}</p>
                 </div>
               </div>
@@ -651,11 +697,11 @@ const handleGuardar = useCallback(async () => {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
           <div className="bg-slate-800 p-3 rounded text-center">
-            <p className="text-gray-400 text-xs">{t('sellingPrice') || (idiomaActual === 'en' ? 'Selling Price' : 'Precio Venta')}</p>
+            <p className="text-gray-400 text-xs">{t('sellingPrice') || (idioma === 'en' ? 'Selling Price' : 'Precio Venta')}</p>
             <p className="text-lg font-bold text-white">{formatMoney(prod.precioVenta)}</p>
           </div>
           <div className="bg-slate-800 p-3 rounded text-center relative group">
-            <p className="text-gray-400 text-xs cursor-help">{t('totalVariableCost') || (idiomaActual === 'en' ? 'Total Var. Cost' : 'Costo Var. Total')} (?)</p>
+            <p className="text-gray-400 text-xs cursor-help">{t('totalVariableCost') || (idioma === 'en' ? 'Total Var. Cost' : 'Costo Var. Total')} (?)</p>
             <p className="text-lg font-bold text-orange-400">{formatMoney(prod.costoVariableTotal)}</p>
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-2 bg-slate-900 text-xs text-gray-300 rounded shadow-lg hidden group-hover:block z-50 border border-slate-700">
               <div className="grid grid-cols-2 gap-1">
@@ -668,45 +714,45 @@ const handleGuardar = useCallback(async () => {
             </div>
           </div>
           <div className="bg-slate-800 p-3 rounded text-center relative group">
-            <p className="text-gray-400 text-xs cursor-help">{t('auditedProfit') || (idiomaActual === 'en' ? 'Audited Profit' : 'Utilidad Auditada')} (?)</p>
+            <p className="text-gray-400 text-xs cursor-help">{t('auditedProfit') || (idioma === 'en' ? 'Audited Profit' : 'Utilidad Auditada')} (?)</p>
             <p className={`text-xl font-black ${textColor}`}>{formatMoney(prod.utilidadNetaAuditada)}</p>
           </div>
           <div className="bg-slate-800 p-3 rounded text-center">
-            <p className="text-gray-400 text-xs">{t('auditedMargin') || (idiomaActual === 'en' ? 'Audited Margin' : 'Margen Auditado')}</p>
+            <p className="text-gray-400 text-xs">{t('auditedMargin') || (idioma === 'en' ? 'Audited Margin' : 'Margen Auditado')}</p>
             <p className={`text-2xl font-black ${textColor}`}>{prod.margenAuditado}%</p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4 text-sm mb-4 bg-slate-900/50 p-3 rounded">
            <div className="flex justify-between">
-             <span className="text-gray-400">{t('breakEvenPoint') || (idiomaActual === 'en' ? 'Break-even Point' : '⚖️ Punto Equilibrio')}:</span>
+             <span className="text-gray-400">{t('breakEvenPoint') || (idioma === 'en' ? 'Break-even Point' : '⚖️ Punto Equilibrio')}:</span>
              <span className="text-white font-bold">{prod.puntoEquilibrio === Infinity ? '∞' : `${prod.puntoEquilibrio.toLocaleString()} und`}</span>
            </div>
            <div className="flex justify-between">
-             <span className="text-gray-400">🔧 {t('laborPerUnit') || (idiomaActual === 'en' ? 'Labor Unit (Audit.)' : 'Labor Unit. (Audit.)')}:</span>
+             <span className="text-gray-400">🔧 {t('laborPerUnit') || (idioma === 'en' ? 'Labor Unit (Audit.)' : 'Labor Unit. (Audit.)')}:</span>
              <span className="text-white">{formatMoney(prod.laborUnitario)}</span>
            </div>
            <div className="flex justify-between">
-             <span className="text-gray-400">📦 {t('cifPerUnit') || (idiomaActual === 'en' ? 'CIF Unit' : 'CIF Unitario')}:</span>
+             <span className="text-gray-400">📦 {t('cifPerUnit') || (idioma === 'en' ? 'CIF Unit' : 'CIF Unitario')}:</span>
              <span className="text-white">{formatMoney(prod.cifUnitario)}</span>
            </div>
            <div className="flex justify-between">
-             <span className="text-gray-400">💳 {t('channelCommission') || (idiomaActual === 'en' ? 'Channel Commission' : 'Comisión Canal')}:</span>
+             <span className="text-gray-400">💳 {t('channelCommission') || (idioma === 'en' ? 'Channel Commission' : 'Comisión Canal')}:</span>
              <span className="text-white">{formatMoney(prod.comisionUnitaria)}</span>
            </div>
         </div>
 
         <details className="group">
           <summary className="cursor-pointer text-cyan-400 text-xs font-bold hover:text-cyan-300 flex items-center gap-2 select-none">
-            📊 {t('priceSimulator') || (idiomaActual === 'en' ? 'Price Simulator for 10-40% Margins' : 'Simulador de Precios para Márgenes 10-40%')} <span className="group-open:rotate-90 transition-transform">▶</span>
+            📊 {t('priceSimulator') || (idioma === 'en' ? 'Price Simulator for 10-40% Margins' : 'Simulador de Precios para Márgenes 10-40%')} <span className="group-open:rotate-90 transition-transform">▶</span>
           </summary>
           <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
             {prod.sugerenciasPrecios.map((s, i) => (
               <div key={i} className="bg-slate-800 p-2 rounded border border-slate-700 hover:border-cyan-500 transition">
-                <p className="text-gray-400 mb-1">{t('forMargin') || (idiomaActual === 'en' ? 'For' : 'Para')} {s.margin}% {t('margin') || (idiomaActual === 'en' ? 'Margin' : 'Margen')}</p>
+                <p className="text-gray-400 mb-1">{t('forMargin') || (idioma === 'en' ? 'For' : 'Para')} {s.margin}% {t('margin') || (idioma === 'en' ? 'Margin' : 'Margen')}</p>
                 <p className="text-cyan-400 font-bold">{formatMoney(s.precio)}</p>
                 <p className="text-gray-500 text-[10px] mt-1">
-                  {s.precio > prod.precioVenta ? '↑ ' + (t('increase') || (idiomaActual === 'en' ? 'Increase' : 'Subir')) : s.precio < prod.precioVenta ? '↓ ' + (t('decrease') || (idiomaActual === 'en' ? 'Decrease' : 'Bajar')) : '✓ ' + (t('current') || (idiomaActual === 'en' ? 'Current' : 'Actual'))}
+                  {s.precio > prod.precioVenta ? '↑ ' + (t('increase') || (idioma === 'en' ? 'Increase' : 'Subir')) : s.precio < prod.precioVenta ? '↓ ' + (t('decrease') || (idioma === 'en' ? 'Decrease' : 'Bajar')) : '✓ ' + (t('current') || (idioma === 'en' ? 'Current' : 'Actual'))}
                 </p>
               </div>
             ))}
@@ -714,7 +760,7 @@ const handleGuardar = useCallback(async () => {
         </details>
 
         <div className="mt-4 pt-3 border-t border-slate-700 flex justify-between items-center">
-          <span className="text-gray-400 text-sm">{t('totalContribution') || (idiomaActual === 'en' ? 'Total contribution' : 'Contribución total')} ({prod.cantidad} und):</span>
+          <span className="text-gray-400 text-sm">{t('totalContribution') || (idioma === 'en' ? 'Total contribution' : 'Contribución total')} ({prod.cantidad} und):</span>
           <span className={`text-xl font-bold ${prod.utilidadNetaAuditada * prod.cantidad >= 0 ? 'text-green-400' : 'text-red-500'}`}>
             {formatMoney(prod.utilidadNetaAuditada * prod.cantidad)}
           </span>
@@ -727,7 +773,7 @@ const handleGuardar = useCallback(async () => {
   if (cargandoConfig) {
     return (
       <div className="text-center text-gray-400 p-10">
-        {idiomaActual === 'en' ? 'Loading audit engine...' : 'Cargando motor de auditoría...'}
+        {idioma === 'en' ? 'Loading audit engine...' : 'Cargando motor de auditoría...'}
       </div>
     );
   }
@@ -735,10 +781,10 @@ const handleGuardar = useCallback(async () => {
   return (
     <div className="bg-[#1e293b] rounded-2xl p-6 mb-8 border border-blue-900/30 shadow-2xl">
       <h2 className="text-2xl font-bold text-white mb-2">
-        {idiomaActual === 'en' ? '🏭 Production Order v3.0-International' : '🏭 Orden de Producción v3.0-International'}
+        {idioma === 'en' ? '🏭 Production Order v3.0-International' : '🏭 Orden de Producción v3.0-International'}
       </h2>
       <p className="text-gray-400 text-sm mb-6">
-        {idiomaActual === 'en' 
+        {idioma === 'en' 
           ? 'Global financial precision with configurable country parameters'
           : 'Precisión financiera global con parámetros configurables por país'}
       </p>
@@ -749,36 +795,36 @@ const handleGuardar = useCallback(async () => {
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex-1">
               <h4 className="text-indigo-300 font-bold text-sm mb-2 flex items-center gap-2">
-                📊 {t('installedCapacity') || (idiomaActual === 'en' ? 'Installed Capacity - Fixed Expenses Absorption' : 'Capacidad Instalada - Absorción de Gastos Fijos')}
+                📊 {t('installedCapacity') || (idioma === 'en' ? 'Installed Capacity - Fixed Expenses Absorption' : 'Capacidad Instalada - Absorción de Gastos Fijos')}
               </h4>
               <div className="space-y-1 text-xs text-gray-300">
-                <p>{t('monthlyFixedExpenses') || (idiomaActual === 'en' ? 'Monthly Fixed Expenses' : 'Gastos Fijos Mensuales')}: <span className="text-white font-bold">{formatMoney(gastosFijosMensuales)}</span></p>
-                <p>{t('platform') || (idiomaActual === 'en' ? 'Platform' : 'Plataforma')}: <span className="text-cyan-400">{resumenAbsorcion.plataforma} ({resumenAbsorcion.comisionAplicada})</span></p>
-                <p>{t('accumulatedAbsorption') || (idiomaActual === 'en' ? 'Accumulated Absorption (month)' : 'Absorción Acumulada (mes)')}: <span className="text-cyan-400">{formatMoney(resumenAbsorcion.absorcionAcumuladaPrev)}</span></p>
-                <p>{t('currentLotContribution') || (idiomaActual === 'en' ? 'Current Lot Contribution' : 'Contribución Lote Actual')}: <span className="text-green-400">+{formatMoney(resumenAbsorcion.contribucionLoteActual)}</span></p>
+                <p>{t('monthlyFixedExpenses') || (idioma === 'en' ? 'Monthly Fixed Expenses' : 'Gastos Fijos Mensuales')}: <span className="text-white font-bold">{formatMoney(gastosFijosMensuales)}</span></p>
+                <p>{t('platform') || (idioma === 'en' ? 'Platform' : 'Plataforma')}: <span className="text-cyan-400">{resumenAbsorcion.plataforma} ({resumenAbsorcion.comisionAplicada})</span></p>
+                <p>{t('accumulatedAbsorption') || (idioma === 'en' ? 'Accumulated Absorption (month)' : 'Absorción Acumulada (mes)')}: <span className="text-cyan-400">{formatMoney(resumenAbsorcion.absorcionAcumuladaPrev)}</span></p>
+                <p>{t('currentLotContribution') || (idioma === 'en' ? 'Current Lot Contribution' : 'Contribución Lote Actual')}: <span className="text-green-400">+{formatMoney(resumenAbsorcion.contribucionLoteActual)}</span></p>
                 <p className="pt-1 border-t border-slate-700">
-                  <strong>{t('totalProjected') || (idiomaActual === 'en' ? 'Total Projected' : 'Total Proyectado')}:</strong> {formatMoney(resumenAbsorcion.absorcionTotalProyectada)} 
+                  <strong>{t('totalProjected') || (idioma === 'en' ? 'Total Projected' : 'Total Proyectado')}:</strong> {formatMoney(resumenAbsorcion.absorcionTotalProyectada)} 
                   <span className={`ml-2 font-bold ${resumenAbsorcion.porcentaje >= 100 ? 'text-green-400' : 'text-yellow-400'}`}>
-                    ({resumenAbsorcion.porcentaje}% {t('covered') || (idiomaActual === 'en' ? 'covered' : 'cubierto')})
+                    ({resumenAbsorcion.porcentaje}% {t('covered') || (idioma === 'en' ? 'covered' : 'cubierto')})
                   </span>
                 </p>
    
                    <div className="relative group inline-block">
   <p className="text-xs text-gray-400 cursor-help">
-    🔧 {t('realCostPerHour') || (idiomaActual === 'en' ? 'Real cost per hour' : 'Costo por hora real')}: {formatMoney(resumenAbsorcion.realCostPerHour)}/h
+    🔧 {t('realCostPerHour') || (idioma === 'en' ? 'Real cost per hour' : 'Costo por hora real')}: {formatMoney(resumenAbsorcion.realCostPerHour)}/h
     <span className="ml-1 text-cyan-400">ⓘ</span>
   </p>
   <div className="absolute bottom-full left-0 mb-2 w-72 p-2 bg-slate-900 text-xs text-gray-300 rounded shadow-lg hidden group-hover:block z-50 border border-slate-700">
     <div className="grid grid-cols-2 gap-1">
-      <span>💰 {idiomaActual === 'en' ? 'Base hourly rate' : 'Valor Hora Base'}:</span>
+      <span>💰 {idioma === 'en' ? 'Base hourly rate' : 'Valor Hora Base'}:</span>
       <span className="text-right">{formatMoney(parseFloat(costosGlobales.valorHoraPersonalizado) || 0)}/h</span>
-      <span>⚙️ {idiomaActual === 'en' ? 'Labor factor' : 'Factor Prestacional'}:</span>
+      <span>⚙️ {idioma === 'en' ? 'Labor factor' : 'Factor Prestacional'}:</span>
       <span className="text-right">{factorPrestacional}x</span>
-      <span className="border-t border-slate-700 pt-1 mt-1">🔧 {idiomaActual === 'en' ? 'Effective labor cost' : 'Costo Laboral Real'}:</span>
+      <span className="border-t border-slate-700 pt-1 mt-1">🔧 {idioma === 'en' ? 'Effective labor cost' : 'Costo Laboral Real'}:</span>
       <span className="text-right border-t border-slate-700 pt-1 mt-1">{formatMoney(resumenAbsorcion.valorHoraConPrestaciones)}/h</span>
-      <span>📦 {idiomaActual === 'en' ? 'Operational cost' : 'Carga Operativa'}:</span>
+      <span>📦 {idioma === 'en' ? 'Operational cost' : 'Carga Operativa'}:</span>
       <span className="text-right">{formatMoney(resumenAbsorcion.costoOperativoPorHora)}/h</span>
-      <span className="border-t border-slate-700 pt-1 mt-1 font-bold">✅ {idiomaActual === 'en' ? 'Total cost per hour' : 'Total por Hora'}:</span>
+      <span className="border-t border-slate-700 pt-1 mt-1 font-bold">✅ {idioma === 'en' ? 'Total cost per hour' : 'Total por Hora'}:</span>
       <span className="text-right border-t border-slate-700 pt-1 mt-1 font-bold">{formatMoney(resumenAbsorcion.realCostPerHour)}/h</span>
     </div>
   </div>
@@ -799,18 +845,18 @@ const handleGuardar = useCallback(async () => {
                 </div>
               </div>
               <p className="text-xs text-gray-400 mt-2 text-center">
-                {resumenAbsorcion.diasCubiertos} {t('projectedDays') || (idiomaActual === 'en' ? 'projected coverage days' : 'días proyectados de cobertura')}
+                {resumenAbsorcion.diasCubiertos} {t('projectedDays') || (idioma === 'en' ? 'projected coverage days' : 'días proyectados de cobertura')}
               </p>
             </div>
           </div>
           {resumenAbsorcion.gastosFijosRestantes > 0 && resumenAbsorcion.porcentaje < 100 && (
             <p className="text-xs text-yellow-400 mt-2 text-center">
-              ⚠️ {t('remainingToCover') || (idiomaActual === 'en' ? 'Remaining' : 'Faltan')} {formatMoney(resumenAbsorcion.gastosFijosRestantes)} {t('toCoverFixedCosts') || (idiomaActual === 'en' ? 'to cover monthly fixed expenses' : 'para cubrir gastos fijos del mes')}
+              ⚠️ {t('remainingToCover') || (idioma === 'en' ? 'Remaining' : 'Faltan')} {formatMoney(resumenAbsorcion.gastosFijosRestantes)} {t('toCoverFixedCosts') || (idioma === 'en' ? 'to cover monthly fixed expenses' : 'para cubrir gastos fijos del mes')}
             </p>
           )}
           {resumenAbsorcion.porcentaje >= 100 && (
             <p className="text-xs text-green-400 mt-2 text-center">
-              ✅ {t('fixedCostsCovered') || (idiomaActual === 'en' ? 'Monthly fixed expenses fully covered' : 'Gastos fijos mensuales completamente cubiertos')} 🎉
+              ✅ {t('fixedCostsCovered') || (idioma === 'en' ? 'Monthly fixed expenses fully covered' : 'Gastos fijos mensuales completamente cubiertos')} 🎉
             </p>
           )}
         </div>
@@ -819,97 +865,126 @@ const handleGuardar = useCallback(async () => {
       {/* Inputs Globales de Costos */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 bg-slate-800 p-4 rounded-xl border border-slate-700">
         <div>
-          <label className="text-xs text-gray-400 block mb-1">{t('totalBatchHours') || (idiomaActual === 'en' ? 'Total Batch Hours' : 'Horas Totales Lote')}</label>
-          <input type="number" value={costosGlobales.horasLaborTotal} onChange={e => handleGlobalChange('horasLaborTotal', e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" placeholder={t('exampleHours') || (idiomaActual === 'en' ? 'Ex: 10' : 'Ej: 10')} />
+          <label className="text-xs text-gray-400 block mb-1">{t('totalBatchHours') || (idioma === 'en' ? 'Total Batch Hours' : 'Horas Totales Lote')}</label>
+          <input type="number" value={costosGlobales.horasLaborTotal} onChange={e => handleGlobalChange('horasLaborTotal', e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" placeholder={t('exampleHours') || (idioma === 'en' ? 'Ex: 10' : 'Ej: 10')} />
         </div>
         <div>
-          <label className="text-xs text-gray-400 block mb-1">{t('hourlyRateValue') || (idiomaActual === 'en' ? 'Hourly Base Rate ($)' : 'Valor Hora Base ($)')}</label>
+          <label className="text-xs text-gray-400 block mb-1">{t('hourlyRateValue') || (idioma === 'en' ? 'Hourly Base Rate ($)' : 'Valor Hora Base ($)')}</label>
           <input type="number" value={costosGlobales.valorHoraPersonalizado} onChange={e => handleGlobalChange('valorHoraPersonalizado', e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" />
         </div>
         <div>
-          <label className="text-xs text-gray-400 block mb-1">{t('transportLogistics') || (idiomaActual === 'en' ? 'Transport/Logistics ($)' : 'Transporte/Logística ($)')}</label>
+          <label className="text-xs text-gray-400 block mb-1">{t('transportLogistics') || (idioma === 'en' ? 'Transport/Logistics ($)' : 'Transporte/Logística ($)')}</label>
           <input type="number" value={costosGlobales.transporteTotal} onChange={e => handleGlobalChange('transporteTotal', e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" />
         </div>
         <div>
-          <label className="text-xs text-gray-400 block mb-1">{t('additionalExpenses') || (idiomaActual === 'en' ? 'Additional Expenses ($)' : 'Gastos Adicionales ($)')}</label>
+          <label className="text-xs text-gray-400 block mb-1">{t('additionalExpenses') || (idioma === 'en' ? 'Additional Expenses ($)' : 'Gastos Adicionales ($)')}</label>
           <input type="number" value={costosGlobales.gastosFijosAdicionales} onChange={e => handleGlobalChange('gastosFijosAdicionales', e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" />
         </div>
       </div>
 
-      {/* Tabla de Productos - SIN TOOLTIPS VISIBLES */}
+     {/* Tabla de Productos - CON LABELS EN MÓVIL Y TRADUCCIÓN */}
 <div className="space-y-3 mb-6">
   <div className="flex justify-between items-center">
     <h3 className="text-cyan-400 font-bold text-sm">
-      {idiomaActual === 'en' ? '📦 Batch Items (with hourly effort)' : '📦 Ítems del Lote (con esfuerzo horario)'}
+      {idioma === 'en' ? '📦 Batch Items (with hourly effort)' : '📦 Ítems del Lote (con esfuerzo horario)'}
     </h3>
     <button onClick={agregarProducto} className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded transition">
-      {idiomaActual === 'en' ? '+ Add' : '+ Agregar'}
+      {idioma === 'en' ? '+ Add' : '+ Agregar'}
     </button>
   </div>
   
-  {/* ENCABEZADOS - CORRECTOS */}
-  <div className="grid grid-cols-12 gap-2 text-xs text-gray-400 font-bold px-2">
-    <div className="col-span-3">{idiomaActual === 'en' ? 'Product Detail' : 'Detalle del producto'}</div>
-    <div className="col-span-1 text-center">{idiomaActual === 'en' ? 'Batch Quantity' : 'Cantidad del lote'}</div>
-    <div className="col-span-1 text-center">{idiomaActual === 'en' ? 'Assigned Effort' : 'Esfuerzo Asignado'}</div>
-    <div className="col-span-2">{idiomaActual === 'en' ? 'Estimated Selling Price' : 'Precio estimado de venta'}</div>
-    <div className="col-span-3">{idiomaActual === 'en' ? 'Material Cost per Batch' : 'Costo de materiales por lote'}</div>
-    <div className="col-span-1 text-center">{idiomaActual === 'en' ? 'Delete' : 'Eliminar'}</div>
+  {/* ENCABEZADOS - SOLO VISIBLES EN PC (md:block) */}
+  <div className="hidden md:grid grid-cols-12 gap-2 text-xs text-gray-400 font-bold px-2">
+    <div className="col-span-3">{idioma === 'en' ? 'Product Detail' : 'Detalle del producto'}</div>
+    <div className="col-span-1 text-center">{idioma === 'en' ? 'Batch Quantity' : 'Cantidad del lote'}</div>
+    <div className="col-span-1 text-center">{idioma === 'en' ? 'Assigned Effort' : 'Esfuerzo Asignado'}</div>
+    <div className="col-span-2">{idioma === 'en' ? 'Estimated Selling Price' : 'Precio estimado de venta'}</div>
+    <div className="col-span-3">{idioma === 'en' ? 'Material Cost per Batch' : 'Costo de materiales por lote'}</div>
+    <div className="col-span-1 text-center">{idioma === 'en' ? 'Delete' : 'Eliminar'}</div>
     <div className="col-span-1"></div>
   </div>
   
-  {/* FILAS DE PRODUCTOS - SIN TOOLTIPS */}
-  {productos.map((prod, idx) => (
-    <div key={prod.id} className="grid grid-cols-12 gap-2 items-center bg-slate-800/50 p-2 rounded border border-slate-700">
-      <div className="col-span-3">
+  {/* FILAS DE PRODUCTOS - ESTRUCTURA CON LABELS PARA MÓVIL Y TRADUCCIÓN */}
+  {productos.map((prod) => (
+    <div key={prod.id} className="produccion-lote-item bg-slate-800/50 p-3 rounded border border-slate-700">
+      
+      {/* Campo 1: Detalle del producto */}
+      <div className="produccion-lote-field">
+        <label className="produccion-lote-label">
+          {idioma === 'en' ? 'Product Detail' : 'Detalle del producto'}
+        </label>
         <input 
           type="text" 
-          placeholder={idiomaActual === 'en' ? 'Product name' : 'Nombre del producto'} 
+          placeholder={idioma === 'en' ? 'Product name' : 'Nombre del producto'} 
           value={prod.nombre} 
           onChange={e => actualizarProducto(prod.id, 'nombre', e.target.value)} 
-          className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" 
+          className="produccion-lote-input" 
         />
       </div>
-      <div className="col-span-1">
+      
+      {/* Campo 2: Cantidad del lote */}
+      <div className="produccion-lote-field">
+        <label className="produccion-lote-label">
+          {idioma === 'en' ? 'Batch Quantity' : 'Cantidad del lote'}
+        </label>
         <input 
           type="number" 
-          placeholder={idiomaActual === 'en' ? 'Qty' : 'Cant'} 
+          placeholder={idioma === 'en' ? 'Quantity' : 'Cantidad'} 
           value={prod.cantidad} 
           onChange={e => actualizarProducto(prod.id, 'cantidad', e.target.value)} 
-          className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm text-center" 
+          className="produccion-lote-input" 
         />
       </div>
-      <div className="col-span-1">
+      
+      {/* Campo 3: Cantidad de horas implementadas (Esfuerzo Asignado) */}
+      <div className="produccion-lote-field">
+        <label className="produccion-lote-label">
+          {idioma === 'en' ? 'Assigned Effort (hours)' : 'Cantidad de horas implementadas'}
+        </label>
         <input 
           type="number" 
-          placeholder={idiomaActual === 'en' ? 'Hours' : 'Horas'} 
+          placeholder={idioma === 'en' ? 'Hours per unit' : 'Horas por unidad'} 
           value={prod.horasPorUnidad} 
           onChange={e => actualizarProducto(prod.id, 'horasPorUnidad', e.target.value)} 
-          className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm text-center" 
+          className="produccion-lote-input" 
         />
       </div>
-      <div className="col-span-2">
+      
+      {/* Campo 4: Precio estimado de venta */}
+      <div className="produccion-lote-field">
+        <label className="produccion-lote-label">
+          {idioma === 'en' ? 'Estimated Selling Price' : 'Precio estimado de venta'}
+        </label>
         <input 
           type="number" 
-          placeholder={idiomaActual === 'en' ? 'Price' : 'Precio'} 
+          placeholder={idioma === 'en' ? 'Price' : 'Precio'} 
           value={prod.precioVenta} 
           onChange={e => actualizarProducto(prod.id, 'precioVenta', e.target.value)} 
-          className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" 
+          className="produccion-lote-input" 
         />
       </div>
-      <div className="col-span-3">
+      
+      {/* Campo 5: Costos de materiales por lote */}
+      <div className="produccion-lote-field">
+        <label className="produccion-lote-label">
+          {idioma === 'en' ? 'Material Cost per Batch' : 'Costos de materiales por lote'}
+        </label>
         <input 
           type="number" 
-          placeholder={idiomaActual === 'en' ? 'Total materials' : 'Materiales totales'} 
+          placeholder={idioma === 'en' ? 'Total materials' : 'Materiales totales'} 
           value={prod.materialesEspecificos} 
           onChange={e => actualizarProducto(prod.id, 'materialesEspecificos', e.target.value)} 
-          className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm" 
+          className="produccion-lote-input" 
         />
       </div>
-      <div className="col-span-1 text-center">
-        <button onClick={() => eliminarProducto(prod.id)} className="text-red-500 hover:text-red-400 text-lg" title={idiomaActual === 'en' ? 'Delete' : 'Eliminar'}>🗑️</button>
-      </div>
-      <div className="col-span-1"></div>
+      
+      {/* Botón Eliminar */}
+      <button 
+        onClick={() => eliminarProducto(prod.id)} 
+        className="produccion-lote-eliminar"
+      >
+        🗑️ {idioma === 'en' ? 'Delete' : 'Eliminar'}
+      </button>
     </div>
   ))}
 </div>
@@ -918,10 +993,10 @@ const handleGuardar = useCallback(async () => {
       <button onClick={handleProcesar} disabled={calculando} className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold py-3 rounded-lg mb-6 shadow-lg hover:from-blue-500 hover:to-cyan-500 transition disabled:opacity-50 flex items-center justify-center gap-2">
         {calculando ? (
           <>
-            <span className="animate-spin">⏳</span> {t('auditing') || (idiomaActual === 'en' ? 'Auditing with precision...' : 'Auditando con precisión...')}
+            <span className="animate-spin">⏳</span> {t('auditing') || (idioma === 'en' ? 'Auditing with precision...' : 'Auditando con precisión...')}
           </>
         ) : (
-          <>{t('auditFullBatch') || (idiomaActual === 'en' ? '🔍 Audit Full Batch (v3.0-International)' : '🔍 Auditar Lote Completo (v3.0-International)')}</>
+          <>{t('auditFullBatch') || (idioma === 'en' ? '🔍 Audit Full Batch (v3.0-International)' : '🔍 Auditar Lote Completo (v3.0-International)')}</>
         )}
       </button>
 
@@ -943,10 +1018,10 @@ const handleGuardar = useCallback(async () => {
         >
           {loading ? (
             <>
-              <span className="animate-spin">⏳</span> {t('registering') || (idiomaActual === 'en' ? 'Registering in financial blockchain...' : 'Registrando en Blockchain financiero...')}
+              <span className="animate-spin">⏳</span> {t('registering') || (idioma === 'en' ? 'Registering in financial blockchain...' : 'Registrando en Blockchain financiero...')}
             </>
           ) : (
-            <>💾 {t('registerLot') || (idiomaActual === 'en' ? 'Register Lot with Full Traceability' : 'Registrar Lote con Trazabilidad Completa')}</>
+            <>💾 {t('registerLot') || (idioma === 'en' ? 'Register Lot with Full Traceability' : 'Registrar Lote con Trazabilidad Completa')}</>
           )}
         </button>
       )}
@@ -955,12 +1030,12 @@ const handleGuardar = useCallback(async () => {
       <div className="mt-6 pt-4 border-t border-slate-700 text-xs text-gray-500 text-center">
         <p>Stratium Global AI v3.0-International • {paisCodigo.toUpperCase()}</p>
         <p className="mt-1">
-          {idiomaActual === 'en' 
+          {idioma === 'en' 
             ? `Region: ${resumenAbsorcion?.regionNombre || getNombreRegion()} • Labor factor: ${factorPrestacional}x • Commission: ${getComisionLetrero()} • Provision: ${PROVISION_PORCENTAJE * 100}% over materials`
             : `Región: ${resumenAbsorcion?.regionNombre || getNombreRegion()} • Factor prestacional: ${factorPrestacional}x • Comisión: ${getComisionLetrero()} • Provisión: ${PROVISION_PORCENTAJE * 100}% sobre materiales`}
         </p>
         <p className="mt-1">
-          {t('footerText') || (idiomaActual === 'en' 
+          {t('footerText') || (idioma === 'en' 
             ? 'Smart financial auditing for global entrepreneurs'
             : 'Auditoría financiera inteligente para emprendedores globales')}
         </p>

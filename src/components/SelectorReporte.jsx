@@ -2,12 +2,22 @@ import React from 'react';
 import { usePlanPermissions } from '../hooks/usePlanPermissions';
 
 const SelectorReporte = ({ isOpen, onClose, onSelect, usuarioActual, idioma }) => {
-  const { plan, getReportesDisponibles } = usePlanPermissions(usuarioActual);
+  const { plan, reportesDisponibles } = usePlanPermissions(usuarioActual);
   const lang = idioma === 'en' ? 'en' : 'es';
   
   if (!isOpen) return null;
   
-  const reportesDisponibles = getReportesDisponibles();
+  const getLimitesPorPlan = () => {
+    switch(plan) {
+      case 'starter': return 1;
+      case 'pro': return 5;
+      case 'business': return 20;
+      case 'elite': return 'unlimited';
+      default: return 1;
+    }
+  };
+  
+  const limiteMensual = getLimitesPorPlan();
   
   const REPORTES = {
     pyg: { nombre: { es: 'Estado de Resultados (PyG)', en: 'Profit & Loss Statement' } },
@@ -35,8 +45,13 @@ const SelectorReporte = ({ isOpen, onClose, onSelect, usuarioActual, idioma }) =
   ];
   
   const estaPermitido = (reporteId) => {
-    if (reportesDisponibles === 'todos') return true;
-    return reportesDisponibles.includes(reporteId);
+    // 👇 REGLA DE NEGOCIO JORGE: Si es Elite o Starter, ve absolutamente todo el catálogo
+    if (reportesDisponibles === 'todos' || plan === 'starter') {
+      return true;
+    }
+    
+    // Para los demás planes (Pro, Business), se restringe según lo que dicte el hook
+    return reportesDisponibles?.includes(reporteId) || false;
   };
   
   return (
@@ -51,8 +66,8 @@ const SelectorReporte = ({ isOpen, onClose, onSelect, usuarioActual, idioma }) =
         
         <div className="text-sm text-gray-400 mb-4 p-3 bg-slate-800/50 rounded-lg">
           {lang === 'en' 
-            ? `Your plan: ${plan.toUpperCase()} - Available reports: ${reportesDisponibles === 'todos' ? 'All reports' : reportesDisponibles.length}`
-            : `Tu plan: ${plan.toUpperCase()} - Reportes disponibles: ${reportesDisponibles === 'todos' ? 'Todos los reportes' : reportesDisponibles.length}`}
+            ? `Your plan: ${plan?.toUpperCase() || 'STARTER'} - Available reports: ${reportesDisponibles === 'todos' ? 'All reports' : reportesDisponibles?.length || 0}`
+            : `Tu plan: ${plan?.toUpperCase() || 'STARTER'} - Reportes disponibles: ${reportesDisponibles === 'todos' ? 'Todos los reportes' : reportesDisponibles?.length || 0}`}
         </div>
         
         {grupos.map((grupo, idx) => (
@@ -85,32 +100,37 @@ const SelectorReporte = ({ isOpen, onClose, onSelect, usuarioActual, idioma }) =
           </div>
         ))}
         
-        <div className="mt-6 pt-4 border-t border-slate-700 text-xs text-gray-500">
-          {plan === 'starter' && (
-            <p>{lang === 'en' 
-              ? '✅ You have 1 free report. After that, upgrade to continue generating reports.'
-              : '✅ Tienes 1 reporte gratuito. Después, actualiza para seguir generando reportes.'}
-            </p>
-          )}
-          {plan === 'pro' && (
-            <p>{lang === 'en'
-              ? `📊 You have ${limites?.limiteMensual || 5} reports per month. Upgrade to Business for more.`
-              : `📊 Tienes ${limites?.limiteMensual || 5} reportes por mes. Actualiza a Business para más.`}
-            </p>
-          )}
-          {plan === 'business' && (
-            <p>{lang === 'en'
-              ? `📊 You have ${limites?.limiteMensual || 20} reports per month. Upgrade to Elite for unlimited.`
-              : `📊 Tienes ${limites?.limiteMensual || 20} reportes por mes. Actualiza a Elite para ilimitados.`}
-            </p>
-          )}
-          {plan === 'elite' && (
-            <p>{lang === 'en'
-              ? '✨ Unlimited reports included in your Elite plan.'
-              : '✨ Reportes ilimitados incluidos en tu plan Elite.'}
-            </p>
-          )}
-        </div>
+       <div className="mt-6 pt-4 border-t border-slate-700 text-xs text-gray-500">
+  {plan === 'starter' && (
+    <p>
+      {reportesDisponibles === 'todos' || (reportesDisponibles?.length || 0) > 0
+        ? (lang === 'en' 
+            ? '✅ You have 1 free report available. Generate your consolidated audit report.'
+            : '✅ Tienes 1 reporte gratuito disponible. Genera tu reporte de auditoría consolidado.')
+        : (lang === 'en'
+            ? '🔒 You have used your 1 free report. Upgrade to continue generating reports.'
+            : '🔒 Has usado tu 1 reporte gratuito. Actualiza para seguir generando reportes.')}
+    </p>
+  )}
+  {plan === 'pro' && (
+    <p>{lang === 'en'
+      ? `📊 You have ${limiteMensual} reports per month. Upgrade to Business for more.`
+      : `📊 Tienes ${limiteMensual} reportes por mes. Actualiza a Business para más.`}
+    </p>
+  )}
+  {plan === 'business' && (
+    <p>{lang === 'en'
+      ? `📊 You have ${limiteMensual} reports per month. Upgrade to Elite for unlimited.`
+      : `📊 Tienes ${limiteMensual} reportes por mes. Actualiza a Elite para ilimitados.`}
+    </p>
+  )}
+  {plan === 'elite' && (
+    <p>{lang === 'en'
+      ? '✨ Unlimited reports included in your Elite plan.'
+      : '✨ Reportes ilimitados incluidos en tu plan Elite.'}
+    </p>
+  )}
+</div>
       </div>
     </div>
   );

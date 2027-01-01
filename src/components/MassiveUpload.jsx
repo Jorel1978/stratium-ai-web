@@ -9,7 +9,6 @@ import React, { useState, useCallback } from 'react';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getFirestore, collection, addDoc, serverTimestamp, doc, updateDoc, runTransaction } from 'firebase/firestore';
 import { processUBLAudit } from '../services/ublProcessor';
-import { registrarCompraEnRegistros, actualizarInventarioAcumulado } from '../util/ocrEngine';
 
 // ============================================================
 // CONFIGURACIÓN DEL MOTOR

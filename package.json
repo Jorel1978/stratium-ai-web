@@ -11,6 +11,7 @@
     "firebase": "^12.11.0",
     "firebase-admin": "^12.0.0",
     "firebase-functions": "^5.1.0",
+    "firebase-tools": "^15.19.0",
     "i18next": "^26.0.7",
     "jspdf": "^2.5.2",
     "jspdf-autotable": "^3.8.4",
@@ -52,5 +53,3 @@
     "tailwindcss": "^4.2.2"
   }
 }
-
-

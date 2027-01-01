@@ -524,6 +524,35 @@ projectedDays: "días proyectados de cobertura",
 upgradeToBusiness: "Business/Elite",
 upgradeToContinue: "Renueva para continuar",
 
+// ============================================================
+// DASHBOARD INSIGHTS ALERTS (ESPAÑOL)
+// ============================================================
+cashCoverageBelowTarget: "Cobertura de caja por debajo del objetivo de tu plan ({days} días)",
+daysWithoutRecords: "{days} días sin registrar operaciones en el sistema",
+netMarginBelowRecommended: "Margen neto ({margin}%) por debajo del mínimo recomendado (15%)",
+priorityOne: "Prioridad 1: Gestionar cobro de facturas vencidas o lanzar oferta de liquidez líquida",
+noSalesYet: "Aún no has registrado ventas. Activa tu estrategia comercial para empezar a generar ingresos.",
+boostProduct: "Potencia el producto: \"{product}\". Es tu mayor generador de flujo.",
+boneLiquidate: "Bone: Tienes {count} referencias sin rotación. Líquidalas al costo para recuperar caja.",
+marginsAreLow: "Tus márgenes están bajos. Revisa costos o precios de venta.",
+indicatorsUnderControl: "✅ Indicadores operativos bajo control.",
+salesTrendUp: "Tendencia de ventas al alza",
+salesTrendDown: "Tendencia de ventas a la baja",
+daysCoveredGoal: "días objetivo de cobertura",
+availableToday: "Disponible hoy",
+planTarget: "Meta del plan",
+sargentDiagnostic: "🚨 Diagnóstico del Sargento Financiero",
+recommendedAction: "💡 Acción Recomendada",
+salesTrendText: "📈 Tendencia de Ventas",
+thisWeekSales: "Esta semana",
+vsLastWeekSales: "vs semana pasada",
+forgotPassword: "¿Olvidaste tu contraseña?",
+resendVerification: "📧 Reenviar correo de verificación",
+hasAccount: "¿Ya tienes una cuenta?",
+noAccount: "¿No tienes una cuenta?",
+switchToLogin: "Inicia sesión aquí",
+switchToRegister: "Regístrate aquí",
+
   // ============================================================
   // VARIOS
   // ============================================================
@@ -548,6 +577,30 @@ upgradeToContinue: "Renueva para continuar",
   verLogsEliminaciones: 'Ver historial de eliminaciones',
   cerrar: 'Cerrar',
   pago_exitoso: '✅ Pago exitoso. Tu plan ha sido actualizado.',
-  error_pago: 'Error en el pago'
+  error_pago: 'Error en el pago',
+
+    // ============================================================
+  // DEVOLUCIONES Y REEMBOLSOS
+  // ============================================================
+  devolucionVenta: '⬅️ Devolución en Venta',
+  devolucionCompra: '➡️ Devolución en Compra',
+  datosDevolucion: '📋 Datos de la devolución',
+  productoDevuelto: 'Producto devuelto',
+  cantidadDevuelta: 'Cantidad devuelta',
+  accionDevolucion: 'Acción a tomar',
+  reembolsoDinero: 'Reembolso en dinero',
+  cambioProducto: 'Cambio por otro producto',
+  perdidaInventario: 'Pérdida (no entra a inventario)',
+  productoNuevo: 'Producto nuevo para cambio',
+  cantidadNuevo: 'Cantidad nuevo producto',
+  motivoDevolucion: 'Motivo de la devolución',
+  motivoPlaceholder: 'Ej: Producto defectuoso, talla incorrecta, etc.',
+  devolucionExitosa: '✅ Devolución registrada exitosamente',
+  productoNuevoRequerido: '❌ Debes especificar el producto nuevo para el cambio',
+  productoNuevoNoExiste: '❌ El producto no existe en inventario',
+  stockInsuficienteNuevo: '❌ Stock insuficiente del producto nuevo',
+  nombreProductoDevuelto: 'Ej: Pantalón de Hombre',
+  nombreProductoNuevo: 'Ej: Camisa Manga Larga',
+  productoNoExiste: '❌ El producto no existe en inventario'
 };
 

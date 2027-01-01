@@ -1,5 +1,4 @@
 /* Animaciones para los movimientos */
-
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -47,7 +46,7 @@ input, button, textarea, select {
   pointer-events: auto !important;
 }
 
-/* Scrollbar personalizada (opcional, mejora estética) */
+/* Scrollbar personalizada */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
@@ -64,5 +63,341 @@ input, button, textarea, select {
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #0ea5e9;
+}
+
+/* ============================================================
+   OPTIMIZACIÓN MÓVIL PARA STRATIUM AI
+   ============================================================ */
+
+/* Inputs grandes para dedos en móvil */
+@media (max-width: 768px) {
+  input[type="number"],
+  input[type="text"],
+  select,
+  button {
+    min-height: 44px !important;
+    font-size: 16px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* Espaciado vertical mejorado en móvil */
+  .mb-4 { margin-bottom: 16px !important; }
+  .mb-6 { margin-bottom: 24px !important; }
+  
+  /* Grid de inputs globales a 1 columna en móvil */
+  .grid-cols-2.md\:grid-cols-4 {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Tabla de productos: Ocultar encabezados en móvil y usar cards */
+  .grid-cols-12.gap-2.text-xs.text-gray-400.font-bold.px-2.mb-2 {
+    display: none !important;
+  }
+
+  /* Cada fila de producto se convierte en card apilada */
+  .grid-cols-12.gap-2.items-center.bg-slate-800\/50.p-2.rounded.border.border-slate-700 {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 16px !important;
+    margin-bottom: 12px !important;
+    border-radius: 12px !important;
+  }
+
+  /* Inputs dentro de las cards ocupan ancho completo */
+  .grid-cols-12 > div {
+    width: 100% !important;
+  }
+
+  /* Botón eliminar más grande */
+  .text-red-500.hover\:text-red-400.text-lg {
+    width: 100% !important;
+    padding: 10px !important;
+    background: rgba(239, 68, 68, 0.1) !important;
+    border-radius: 8px !important;
+    text-align: center !important;
+  }
+
+  /* Títulos más pequeños en móvil */
+  h2.text-2xl {
+    font-size: 1.25rem !important;
+  }
+
+  /* Panel de capacidad instalada: apilar elementos */
+  .flex.flex-col.md\:flex-row.justify-between.items-center.gap-4 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  /* Gráfico circular centrado */
+  .min-w-\[120px\] {
+    min-width: auto !important;
+    margin-top: 16px !important;
+  }
+}
+
+/* Scrollbar personalizada para listas largas en móvil */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #38bdf8;
+  border-radius: 3px;
+}
+
+/* ============================================================
+   ESTILOS RESPONSIVE PARA MÓVIL - MENÚ FLOTANTE Y TARJETAS
+   ============================================================ */
+
+/* Pantallas menores a 1024px (tablets y móviles) */
+@media (max-width: 1023px) {
+  
+  /* Grid de KPI Cards - 2x2 */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+    padding: 0 8px !important;
+    margin-bottom: 24px !important;
+  }
+  
+  /* Tarjetas más compactas */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 > div {
+    padding: 12px !important;
+  }
+  
+  /* Texto del valor en tarjetas */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .text-2xl {
+    font-size: 1.125rem !important;
+  }
+  
+  /* Iconos de tarjetas más pequeños */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .rounded-full.w-8.h-8 {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 14px !important;
+  }
+  
+  /* Textos auxiliares más pequeños */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .text-xs,
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .text-sm {
+    font-size: 10px !important;
+  }
+  
+  /* Padding interno de tarjetas reducido */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .p-5 {
+    padding: 12px !important;
+  }
+  
+  /* Margen superior del separador reducido */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .mt-3 {
+    margin-top: 6px !important;
+  }
+  
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .pt-3 {
+    padding-top: 6px !important;
+  }
+}
+
+/* Pantallas grandes (PC) - mantener estilo original */
+@media (min-width: 1024px) {
+  /* Asegurar que las tarjetas se vean como siempre en PC */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 20px !important;
+  }
+  
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 > div {
+    padding: 20px !important;
+  }
+  
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .text-2xl {
+    font-size: 1.5rem !important;
+  }
+  
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .rounded-full.w-8.h-8 {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 16px !important;
+  }
+  
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .p-5 {
+    padding: 20px !important;
+  }
+}
+
+/* Ajustes adicionales para móviles pequeños (menos de 480px) */
+@media (max-width: 480px) {
+  /* Valores aún más compactos */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .text-2xl {
+    font-size: 1rem !important;
+  }
+  
+  /* Gap más pequeño */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 {
+    gap: 8px !important;
+  }
+  
+  /* Reducir padding de tarjetas al mínimo */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 > div {
+    padding: 8px !important;
+  }
+  
+  /* Iconos más pequeños */
+  .grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4.gap-5.mb-8 .rounded-full.w-8.h-8 {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE: PC vs MÓVIL
+   ============================================================ */
+
+/* Por defecto, mostrar PC y ocultar móvil */
+.mobile-only {
+  display: none !important;
+}
+
+.desktop-only {
+  display: block !important;
+}
+
+/* En móvil (< 768px), ocultar PC y mostrar móvil */
+@media (max-width: 767px) {
+  .desktop-only {
+    display: none !important;
+  }
+  
+  .mobile-only {
+    display: block !important;
+  }
+}
+
+/* ============================================================
+   PRODUCCIÓN - ITEMS DEL LOTE EN MÓVIL
+   ============================================================ */
+
+/* Clases base que funcionan en ambos contextos */
+.produccion-lote-item {
+  transition: all 0.2s ease;
+}
+
+.produccion-lote-field {
+  width: 100%;
+}
+
+.produccion-lote-label {
+  display: none;
+}
+
+.produccion-lote-input {
+  width: 100%;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: white;
+  font-size: 14px;
+}
+
+.produccion-lote-eliminar {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 18px;
+  padding: 8px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+/* MÓVIL (< 768px) - Estructura apilada con labels */
+@media (max-width: 767px) {
+  .produccion-lote-item {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    background: #0f172a !important;
+    border: 1px solid #334155 !important;
+    border-radius: 16px !important;
+    padding: 16px !important;
+    margin-bottom: 16px !important;
+  }
+  
+  .produccion-lote-field {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    width: 100% !important;
+  }
+  
+  .produccion-lote-label {
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #94a3b8 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+  }
+  
+  .produccion-lote-input {
+    width: 100% !important;
+    padding: 10px 12px !important;
+    background: #1e293b !important;
+    border: 1px solid #334155 !important;
+    border-radius: 8px !important;
+    color: white !important;
+    font-size: 14px !important;
+  }
+  
+  .produccion-lote-eliminar {
+    margin-top: 4px !important;
+    width: 100% !important;
+    padding: 10px !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+    border-radius: 8px !important;
+    color: #ef4444 !important;
+    font-weight: 500 !important;
+    text-align: center !important;
+  }
+}
+
+/* PC (≥ 768px) - Mantener tabla horizontal SIN labels */
+@media (min-width: 768px) {
+  .produccion-lote-item {
+    display: grid !important;
+    grid-template-columns: 3fr 1fr 1fr 2fr 3fr 0.8fr !important;
+    gap: 8px !important;
+    align-items: center !important;
+    background: rgba(30, 41, 59, 0.5) !important;
+    padding: 8px !important;
+    border-radius: 8px !important;
+    margin-bottom: 0 !important;
+  }
+  
+  .produccion-lote-label {
+    display: none !important;
+  }
+  
+  .produccion-lote-input {
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+  }
+  
+  .produccion-lote-eliminar {
+    background: transparent !important;
+    width: auto !important;
+    font-size: 18px !important;
+    padding: 4px !important;
+  }
 }
 

@@ -1,0 +1,86 @@
+/* src/components/SupportBot.css */
+/* ============================================================
+   ESTILOS FORZADOS PARA EL BOTÓN FLOTANTE EN MÓVIL
+   ============================================================ */
+
+/* Botón flotante - visible en todos los dispositivos */
+.support-bot-button {
+  position: fixed !important;
+  bottom: 20px !important;
+  right: 20px !important;
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #06b6d4, #3b82f6) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 9999 !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+  transition: all 0.3s ease !important;
+  border: none !important;
+}
+
+.support-bot-button:hover {
+  transform: scale(1.05) !important;
+  background: linear-gradient(135deg, #0891b2, #2563eb) !important;
+}
+
+.support-bot-button span {
+  font-size: 28px !important;
+}
+
+/* Modal del chat - versión móvil (pantallas < 768px) */
+@media (max-width: 768px) {
+  .support-bot-chat {
+    position: fixed !important;
+    bottom: 90px !important;
+    right: 16px !important;
+    left: 16px !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: auto !important;
+    height: 70vh !important;
+    max-height: 550px !important;
+    background: #1e293b !important;
+    border-radius: 20px !important;
+    z-index: 9998 !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+}
+
+/* Modal del chat - versión PC (pantallas >= 769px) */
+@media (min-width: 769px) {
+  .support-bot-chat {
+    position: fixed !important;
+    bottom: 90px !important;
+    right: 24px !important;
+    width: 400px !important;
+    height: 550px !important;
+    background: #1e293b !important;
+    border-radius: 16px !important;
+    z-index: 9998 !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+}
+
+/* Contenido del chat - scroll */
+.support-bot-chat .chat-messages {
+  flex: 1 !important;
+  overflow-y: auto !important;
+  padding: 16px !important;
+}
+
+/* Asegurar que el botón sea clickeable sobre cualquier elemento */
+.support-bot-button,
+.support-bot-chat {
+  pointer-events: auto !important;
+}
+

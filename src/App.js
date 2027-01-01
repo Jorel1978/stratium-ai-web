@@ -7,6 +7,7 @@ import {
   addDoc,
   deleteDoc,
   doc,
+  getDoc,        // ← AGREGAR ESTA LÍNEA
   onSnapshot,
   query,
   orderBy,
@@ -44,7 +45,8 @@ import OnboardingWizard from './components/OnboardingWizard';
 import DashboardInsights from './components/DashboardInsights';
 import Dashboard from './components/Dashboard';
 import Inventario from './components/Inventario';
-import ExecutiveReport from './components/ExecutiveReport';
+import ExecutiveReport, { generarReporte } from './components/ExecutiveReport';
+import { useReportes } from './hooks/useReportes';
 import SelectorReporte from './components/SelectorReporte';
 import { 
   calcularDiasInactividad, 
@@ -377,6 +379,7 @@ const PantallaLogin = ({
               <div className="mb-4">
   <label className="block text-gray-400 text-sm mb-2">{t('plan')}</label>
   <div className="grid grid-cols-4 gap-2">
+    {/* PLAN STARTER */}
     <button
       type="button"
       onClick={() => setPlanSeleccionado('starter')}
@@ -391,53 +394,56 @@ const PantallaLogin = ({
         {moneda.mostrarCOP ? '$0 / 15 días' : '$0 / 15 days'}
       </span>
     </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => setPlanSeleccionado('pro')}
-                    className={`p-2 rounded-lg text-sm font-bold transition-all ${
-                      planSeleccionado === 'pro'
-                        ? 'bg-cyan-500 text-white'
-                        : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
-                    }`}
-                  >
-                    Pro
-                    <span className="block text-[10px] opacity-80">
-                      {moneda.mostrarCOP ? '$79,900/mes' : '$29.99/mes'}
-                    </span>
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => setPlanSeleccionado('business')}
-                    className={`p-2 rounded-lg text-sm font-bold transition-all ${
-                      planSeleccionado === 'business'
-                        ? 'bg-cyan-500 text-white'
-                        : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
-                    }`}
-                  >
-                    Business
-                    <span className="block text-[10px] opacity-80">
-                      {moneda.mostrarCOP ? '$199,900/mes' : '$79.99/mes'}
-                    </span>
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => setPlanSeleccionado('elite')}
-                    className={`p-2 rounded-lg text-sm font-bold transition-all ${
-                      planSeleccionado === 'elite'
-                        ? 'bg-cyan-500 text-white'
-                        : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
-                    }`}
-                  >
-                    Elite
-                    <span className="block text-[10px] opacity-80">
-                      {moneda.mostrarCOP ? '$499,900/mes' : '$199.99/mes'}
-                    </span>
-                  </button>
-                </div>
-              </div>
+    
+    {/* PLAN PRO */}
+    <button
+      type="button"
+      onClick={() => setPlanSeleccionado('pro')}
+      className={`p-2 rounded-lg text-sm font-bold transition-all ${
+        planSeleccionado === 'pro'
+          ? 'bg-cyan-500 text-white'
+          : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
+      }`}
+    >
+      Pro
+      <span className="block text-[10px] opacity-80">
+        {moneda.mostrarCOP ? '$79,900/mes' : '$29.99/mo'}
+      </span>
+    </button>
+    
+    {/* PLAN BUSINESS */}
+    <button
+      type="button"
+      onClick={() => setPlanSeleccionado('business')}
+      className={`p-2 rounded-lg text-sm font-bold transition-all ${
+        planSeleccionado === 'business'
+          ? 'bg-cyan-500 text-white'
+          : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
+      }`}
+    >
+      Business
+      <span className="block text-[10px] opacity-80">
+        {moneda.mostrarCOP ? '$199,900/mes' : '$79.99/mo'}
+      </span>
+    </button>
+    
+    {/* PLAN ELITE */}
+    <button
+      type="button"
+      onClick={() => setPlanSeleccionado('elite')}
+      className={`p-2 rounded-lg text-sm font-bold transition-all ${
+        planSeleccionado === 'elite'
+          ? 'bg-cyan-500 text-white'
+          : 'bg-slate-800 text-gray-400 hover:bg-slate-700'
+      }`}
+    >
+      Elite
+      <span className="block text-[10px] opacity-80">
+        {moneda.mostrarCOP ? '$499,900/mes' : '$199.99/mo'}
+      </span>
+    </button>
+  </div>
+</div>
 
               <div className="mb-4">
                 <label className="flex items-start gap-2 cursor-pointer">
@@ -472,28 +478,28 @@ const PantallaLogin = ({
         </form>
         
         {!esRegistro && errorAuth && errorAuth.includes('verificado') && (
-          <div className="mt-3 text-center">
-            <button
-              type="button"
-              onClick={reenviarVerificacion}
-              className="text-cyan-400 text-xs hover:underline cursor-pointer"
-            >
-              📧 Reenviar correo de verificación
-            </button>
-          </div>
-        )}
+  <div className="mt-3 text-center">
+    <button
+      type="button"
+      onClick={reenviarVerificacion}
+      className="text-cyan-400 text-xs hover:underline cursor-pointer"
+    >
+      {t('resendVerification')}  
+    </button>
+  </div>
+)}
 
-        {!esRegistro && (
-          <div className="text-center mt-3">
-            <button
-              type="button"
-              onClick={handleResetPassword}
-              className="text-cyan-400 text-xs hover:underline cursor-pointer"
-            >
-              ¿Olvidaste tu contraseña?
-            </button>
-          </div>
-        )}
+       {!esRegistro && (
+  <div className="text-center mt-3">
+    <button
+      type="button"
+      onClick={handleResetPassword}
+      className="text-cyan-400 text-xs hover:underline cursor-pointer"
+    >
+      {t('forgotPassword')}  
+    </button>
+  </div>
+)}
         
         <div className="text-center mt-4">
           <button
@@ -576,7 +582,7 @@ const App = () => {
   const [modalidadSeleccionada, setModalidadSeleccionada] = useState('mensual');
   const [esRegistro, setEsRegistro] = useState(false);
   const [errorAuth, setErrorAuth] = useState('');
-  const [gastosFijosMensuales, setGastosFijosMensuales] = useState(10000000);
+  const [gastosFijosMensuales, setGastosFijosMensuales] = useState(null);
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -622,16 +628,6 @@ const App = () => {
   const [showRegistroManual, setShowRegistroManual] = useState(false);
   const [mostrarModalValidacion, setMostrarModalValidacion] = useState(false);
   const [modalReporteAbierto, setModalReporteAbierto] = useState(false);
-  const [itemsOCR, setItemsOCR] = useState([]);
-  const [proveedorOCR, setProveedorOCR] = useState('');
-  const [totalFacturaOCR, setTotalFacturaOCR] = useState(0);
-  const [totalImpuestosOCR, setTotalImpuestosOCR] = useState(0);
-  const [productosOCR, setProductosOCR] = useState([]);
-  const [totalOCR, setTotalOCR] = useState(0);
-  const [impuestosOCR, setImpuestosOCR] = useState(0);
-  const [nitOCR, setNitOCR] = useState('');
-  const [fechaOCR, setFechaOCR] = useState('');
-  const [modalOCRAbierto, setModalOCRAbierto] = useState(false);
 
   // ============================================================
   // ESTADOS DE MÉTRICAS PARA INSIGHTS
@@ -647,15 +643,17 @@ const App = () => {
   const [productosHueso, setProductosHueso] = useState([]);
   const [margenNeto, setMargenNeto] = useState(0);
 
-// ============================================================
-// ESTADOS DE MÉTRICAS DEL DASHBOARD (PARA KPI CARDS)
-// ============================================================
-const [ventasTotales, setVentasTotales] = useState(0);
-const [gastosTotales, setGastosTotales] = useState(0);
-const [utilidadEstimada, setUtilidadEstimada] = useState(0);
-const [margen, setMargen] = useState(0);
-const [saldoCaja, setSaldoCaja] = useState(0);
-const [diasCubiertos, setDiasCubiertos] = useState(0);
+  // ============================================================
+  // ESTADOS DE MÉTRICAS DEL DASHBOARD (PARA KPI CARDS)
+  // ============================================================
+  const [ventasTotales, setVentasTotales] = useState(0);
+  const [gastosTotales, setGastosTotales] = useState(0);
+  const [utilidadEstimada, setUtilidadEstimada] = useState(0);
+  const [margen, setMargen] = useState(0);
+  const [saldoCaja, setSaldoCaja] = useState(0);
+  const [diasCubiertos, setDiasCubiertos] = useState(0);
+
+  const { puedeGenerarReporte, registrarReporteGenerado, getMensajeUpgrade } = useReportes(usuarioActual, idioma);
 
   // ============================================================
   // ESTADOS DE ONBOARDING Y BIENVENIDA
@@ -688,78 +686,89 @@ const [diasCubiertos, setDiasCubiertos] = useState(0);
   // FUNCIÓN PARA GENERAR DIAGNÓSTICO DE CIERRE (EFECTO WOW)
   // ============================================================
   const generarDiagnosticoCierre = (inventario, movimientos, capitalInyectado) => {
-  const totalInventarioCosto = inventario.reduce((sum, p) => sum + ((p.costoUnitario || 0) * (p.cantidad || 0)), 0);
-  
-  const productoMasRentable = [...inventario]
-    .filter(p => p.margenNetoReal > 0)
-    .sort((a, b) => b.margenNetoReal - a.margenNetoReal)[0];
+    const totalInventarioCosto = inventario.reduce((sum, p) => sum + ((p.costoUnitario || 0) * (p.cantidad || 0)), 0);
+    
+    const productoMasRentable = [...inventario]
+      .filter(p => p.margenNetoReal > 0)
+      .sort((a, b) => b.margenNetoReal - a.margenNetoReal)[0];
 
-  let margenPromedio = 0;
-  const productosConMargen = inventario.filter(p => p.margenNetoReal > 0);
-  if (productosConMargen.length > 0) {
-    margenPromedio = productosConMargen.reduce((sum, p) => sum + (p.margenNetoReal || 0), 0) / productosConMargen.length;
-  }
-  
-  let tiempoRecuperacion = null;
-  const ventaPromedio = inventario.length > 0 ? totalInventarioCosto / inventario.length : 0;
-  const gananciaPorVenta = ventaPromedio * (margenPromedio / 100);
-  
-  if (gananciaPorVenta > 0 && capitalInyectado > 0) {
-    tiempoRecuperacion = Math.ceil(capitalInyectado / gananciaPorVenta);
-  }
+    let margenPromedio = 0;
+    const productosConMargen = inventario.filter(p => p.margenNetoReal > 0);
+    if (productosConMargen.length > 0) {
+      margenPromedio = productosConMargen.reduce((sum, p) => sum + (p.margenNetoReal || 0), 0) / productosConMargen.length;
+    }
+    
+    let tiempoRecuperacion = null;
+    const ventaPromedio = inventario.length > 0 ? totalInventarioCosto / inventario.length : 0;
+    const gananciaPorVenta = ventaPromedio * (margenPromedio / 100);
+    
+    if (gananciaPorVenta > 0 && capitalInyectado > 0) {
+      tiempoRecuperacion = Math.ceil(capitalInyectado / gananciaPorVenta);
+    }
 
-  return {
-    capitalInvertido: capitalInyectado,
-    totalInventarioCosto: totalInventarioCosto,
-    totalProductos: inventario.length,
-    margenPromedio: margenPromedio.toFixed(1),
-    productoMasRentable: productoMasRentable ? { 
-      nombre: productoMasRentable.producto, 
-      margen: productoMasRentable.margenNetoReal 
-    } : null,
-    tiempoRecuperacion: tiempoRecuperacion
+    return {
+      capitalInvertido: capitalInyectado,
+      totalInventarioCosto: totalInventarioCosto,
+      totalProductos: inventario.length,
+      margenPromedio: margenPromedio.toFixed(1),
+      productoMasRentable: productoMasRentable ? { 
+        nombre: productoMasRentable.producto, 
+        margen: productoMasRentable.margenNetoReal 
+      } : null,
+      tiempoRecuperacion: tiempoRecuperacion
+    };
   };
-};
 
-// ✅ GENERAR DIAGNÓSTICO DE CIERRE CUANDO HAY DATOS (CORREGIDO)
-useEffect(() => {
-  if (inventario.length > 0 && usuarioActual) {
-    const capitalActual = usuarioActual?.aportesPersonales || 0;
-    const diagnostico = generarDiagnosticoCierre(inventario, movimientos, capitalActual);
-    setDiagnosticoBienvenida(diagnostico);
-    console.log('📊 Diagnóstico generado:', diagnostico);
-  }
-}, []); // ✅ ARRAY VACÍO
+  // ✅ GENERAR DIAGNÓSTICO DE CIERRE CUANDO HAY DATOS (CORREGIDO)
+  useEffect(() => {
+    if (inventario.length > 0 && usuarioActual) {
+      const capitalActual = usuarioActual?.aportesPersonales || 0;
+      const diagnostico = generarDiagnosticoCierre(inventario, movimientos, capitalActual);
+      setDiagnosticoBienvenida(diagnostico);
+      console.log('📊 Diagnóstico generado:', diagnostico);
+    }
+  }, []); 
 
-// ✅ HOOK DE ELIMINACIÓN ATÓMICA
-const { handleDelete } = useDeleteTransaction(usuarioActual, puedeAccederAFuncion, formatearValor);
-const { cargarAInventario } = useCargarProduccion(usuarioActual);
+    // ✅ HOOK DE ELIMINACIÓN ATÓMICA - CORREGIDO
+const { handleDelete } = useDeleteTransaction(
+  usuarioActual, 
+  puedeAccederAFuncion, 
+  formatearValor,
+  movimientos,           // ← AGREGAR ESTO
+  setMovimientos,        // ← AGREGAR ESTO
+  setInventario,         // ← AGREGAR ESTO
+  setUsuarioActual,      // ← AGREGAR ESTO
+  setValidationMessage,  // ← AGREGAR ESTO
+  setError,              // ← AGREGAR ESTO
+  setLoading             // ← AGREGAR ESTO
+);
+  const { cargarAInventario } = useCargarProduccion(usuarioActual);
 
   // ============================================================
-// VERIFICAR PAGO PENDIENTE - SOLO LECTURA DE URL (SIN TOKEN)
-// La actualización de Firestore la hace el Webhook del backend
-// ============================================================
-useEffect(() => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const status = urlParams.get('status');
-  const plan = localStorage.getItem('pendingPlan');
-  const userId = localStorage.getItem('pendingUserId');
-  
-  // Solo verificar el estado en la URL, sin llamadas a la API
-  if (status === 'approved' && userId && usuarioActual?.uid === userId) {
-    // Mostrar mensaje de éxito al usuario
-    setValidationMessage(`✅ Pago exitoso! Plan ${plan} activado. El sistema se actualizará en unos segundos.`);
+  // VERIFICAR PAGO PENDIENTE - SOLO LECTURA DE URL (SIN TOKEN)
+  // La actualización de Firestore la hace el Webhook del backend
+  // ============================================================
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const status = urlParams.get('status');
+    const plan = localStorage.getItem('pendingPlan');
+    const userId = localStorage.getItem('pendingUserId');
     
-    // Limpiar localStorage
-    localStorage.removeItem('pendingPlan');
-    localStorage.removeItem('pendingUserId');
-    
-    // Recargar la página después de 3 segundos para que el webhook haya actualizado los datos
-    setTimeout(() => {
-      window.location.reload();
-    }, 3000);
-  }
-}, [usuarioActual]);
+    // Solo verificar el estado en la URL, sin llamadas a la API
+    if (status === 'approved' && userId && usuarioActual?.uid === userId) {
+      // Mostrar mensaje de éxito al usuario
+      setValidationMessage(`✅ Pago exitoso! Plan ${plan} activado. El sistema se actualizará en unos segundos.`);
+      
+      // Limpiar localStorage
+      localStorage.removeItem('pendingPlan');
+      localStorage.removeItem('pendingUserId');
+      
+      // Recargar la página después de 3 segundos para que el webhook haya actualizado los datos
+      setTimeout(() => {
+        window.location.reload();
+      }, 3000);
+    }
+  }, [usuarioActual]);
 
   // ============================================================
   // FUNCIONES DE CÁLCULO DE FECHAS
@@ -782,14 +791,13 @@ useEffect(() => {
   };
 
   // ============================================================
-  // CONTROL DE ACCESO POR PLAN (ACTUALIZADO CON PLAN 3 - ELITE)
+  // CONTROL DE ACCESO POR PLAN
   // ============================================================
   const obtenerLimitesPlan = useCallback(() => {
-    const plan = usuarioActual?.plan || 'gratis';
+    const plan = usuarioActual?.plan || 'starter';
     const limites = {
-      gratis: {
+      starter: {
         historialDias: 30,
-        escaneosMensuales: 3,
         puedeExportarExcel: false,
         puedeGenerarPDF: false,
         puedeVerLogs: false,
@@ -800,7 +808,6 @@ useEffect(() => {
       },
       pro: {
         historialDias: 365,
-        escaneosMensuales: 30,
         puedeExportarExcel: true,
         puedeGenerarPDF: true,
         puedeVerLogs: false,
@@ -811,7 +818,6 @@ useEffect(() => {
       },
       business: {
         historialDias: 1825,
-        escaneosMensuales: 100,
         puedeExportarExcel: true,
         puedeGenerarPDF: true,
         puedeVerLogs: true,
@@ -822,7 +828,6 @@ useEffect(() => {
       },
       elite: {
         historialDias: 3650,
-        escaneosMensuales: 500,
         puedeExportarExcel: true,
         puedeGenerarPDF: true,
         puedeVerLogs: true,
@@ -834,13 +839,8 @@ useEffect(() => {
         whatsappAlertasLimitadas: true
       }
     };
-    return limites[plan] || limites.gratis;
+    return limites[plan] || limites.starter;
   }, [usuarioActual]);
-
-    const obtenerLimiteEscaneos = useCallback(() => {
-    const limites = obtenerLimitesPlan();
-    return limites.escaneosMensuales;
-  }, [obtenerLimitesPlan]);
 
   const obtenerFechaLimiteHistorial = useCallback(() => {
     const limites = obtenerLimitesPlan();
@@ -850,82 +850,50 @@ useEffect(() => {
   }, [obtenerLimitesPlan]);
 
   // ============================================================
-  // VERIFICAR CRÉDITOS Y VENCIMIENTO DEL PLAN
+  // VERIFICAR VENCIMIENTO DEL PLAN (SIN CRÉDITOS OCR)
   // ============================================================
-  
-  const verificarCreditosYVencimiento = useCallback(async () => {
-  if (!usuarioActual?.uid) return { valido: false, mensaje: 'No autenticado', necesitaUpgrade: false };
-  
-  // ============================================================
-  // NUEVO: Verificar suscripción activa (para planes de pago)
-  // ============================================================
-  if (usuarioActual.plan !== 'gratis' && usuarioActual.plan !== 'starter') {
-    // Si la suscripción no está activa, bloquear
-    if (usuarioActual.suscripcionActiva !== true) {
-      return { 
-        valido: false, 
-        mensaje: 'Tu suscripción no está activa. Por favor, activa tu suscripción para continuar.', 
-        necesitaUpgrade: true 
-      };
+  const verificarVencimientoPlan = useCallback(async () => {
+    if (!usuarioActual?.uid) return { valido: false, mensaje: 'No autenticado', necesitaUpgrade: false };
+    
+    // Verificar suscripción activa para planes de pago
+    if (usuarioActual.plan !== 'starter') {
+      if (usuarioActual.suscripcionActiva !== true) {
+        return { 
+          valido: false, 
+          mensaje: 'Tu suscripción no está activa. Por favor, activa tu suscripción para continuar.', 
+          necesitaUpgrade: true 
+        };
+      }
+      
+      if (usuarioActual.vigencia <= 0) {
+        return { 
+          valido: false, 
+          mensaje: 'Tu suscripción ha expirado. Renueva para continuar.', 
+          necesitaUpgrade: true 
+        };
+      }
     }
     
-    // Si la vigencia es 0 o menor, la suscripción expiró
-    if (usuarioActual.vigencia <= 0) {
-      return { 
-        valido: false, 
-        mensaje: 'Tu suscripción ha expirado. Renueva para continuar.', 
-        necesitaUpgrade: true 
-      };
+    // Verificar vencimiento del plan Starter
+    if (usuarioActual.plan === 'starter') {
+      const hoy = new Date();
+      const fechaVencimiento = usuarioActual.fechaVencimiento?.toDate ? 
+        usuarioActual.fechaVencimiento.toDate() : new Date(usuarioActual.fechaVencimiento);
+      
+      if (hoy > fechaVencimiento) {
+        return { 
+          valido: false, 
+          mensaje: 'Tu período de prueba ha terminado. Selecciona un plan para continuar.', 
+          necesitaUpgrade: true 
+        };
+      }
     }
-  }
-  
-  // Verificar vencimiento del plan (solo para Starter)
-  if (usuarioActual.plan === 'gratis' || usuarioActual.plan === 'starter') {
-    const hoy = new Date();
-    const fechaVencimiento = usuarioActual.fechaVencimiento?.toDate ? 
-      usuarioActual.fechaVencimiento.toDate() : new Date(usuarioActual.fechaVencimiento);
     
-    if (hoy > fechaVencimiento) {
-      return { 
-        valido: false, 
-        mensaje: 'Tu período de prueba ha terminado. Selecciona un plan para continuar.', 
-        necesitaUpgrade: true 
-      };
-    }
-  }
-  
-  // Verificar créditos restantes para TODOS los planes
-  const creditosDisponibles = (usuarioActual.creditosOCR || 0) - (usuarioActual.creditosUsados || 0);
-  
-  if (creditosDisponibles <= 0) {
-    return { 
-      valido: false, 
-      mensaje: 'Has agotado tus créditos de escaneo. Actualiza tu plan para más escaneos.', 
-      necesitaUpgrade: true 
-    };
-  }
-  
-  return { valido: true, creditosDisponibles, mensaje: `${creditosDisponibles} escaneos disponibles` };
-}, [usuarioActual]);
-
-  const consumirCreditoOCR = useCallback(async () => {
-    if (!usuarioActual?.uid) return false;
-    
-    // Todos los planes consumen créditos (incluido Elite)
-    const creditosUsados = (usuarioActual.creditosUsados || 0) + 1;
-    const creditosRestantes = (usuarioActual.creditosOCR || 0) - creditosUsados;
-    
-    await updateDoc(doc(db, 'usuarios', usuarioActual.uid), {
-      creditosUsados: creditosUsados
-    });
-    
-    setUsuarioActual(prev => ({ ...prev, creditosUsados }));
-    
-    return creditosRestantes;
+    return { valido: true, mensaje: 'Plan activo' };
   }, [usuarioActual]);
 
   // ============================================================
-  // FUNCIÓN DE ENVÍO POR CORREO
+  // FUNCIÓN DE ENVÍO POR CORREO (OPCIONAL)
   // ============================================================
   const enviarReportePorEmail = async (pdfBlob, periodo, tipoReporte) => {
     try {
@@ -960,15 +928,53 @@ useEffect(() => {
     }
   };
 
-  // ============================================================
-// NUEVA FUNCIÓN PARA GENERAR REPORTE POR TIPO
+  /*
+  // 🔒 1. FUNCIÓN PARA CONTROLAR LAS RESTRICCIONES DE CADA PLAN
+  const puedeGenerarReporte = async (tipo) => {
+    const planUsuario = usuarioActual?.plan || 'starter';
+    const descargasEsteMes = usuarioActual?.reportesDescargados || 0;
+
+    switch (planUsuario) {
+      case 'starter':
+        return descargasEsteMes < 1;
+      case 'pro':
+        return descargasEsteMes < 5;
+      case 'business':
+        return descargasEsteMes < 20;
+      case 'elite':
+        return true;
+      default:
+        return descargasEsteMes < 1;
+    }
+  };
+
+  // 💬 2. FUNCIÓN PARA PERSONALIZAR EL MENSAJE DE UPGRADE AL SUPERAR EL LÍMITE
+  const getMensajeUpgrade = (tipo) => {
+    const isEn = idioma === 'en';
+    const planUsuario = (usuarioActual?.plan || 'starter').toUpperCase();
+
+    if (planUsuario === 'STARTER') {
+      return isEn 
+        ? "🔒 You've used your 1 free report courtesy. Upgrade to PRO or ELITE to unlock unlimited printing!" 
+        : "🔒 Has agotado tu reporte de cortesía del plan Starter. ¡Pásate a PRO o ELITE para activar descargas ilimitadas!";
+    }
+
+    return isEn
+      ? `🚨 Monthly download limit reached for your ${planUsuario} plan. Upgrade your plan to continue.`
+      : `🚨 Límite de descargas mensuales alcanzado para tu plan ${planUsuario}. Actualiza tu suscripción para continuar.`;
+  };
+*/
+  
+// ============================================================
+// FUNCIÓN PARA GENERAR REPORTE MAESTRO COMPLETO (CORREGIDA Y BLINDADA)
 // ============================================================
 const handleGenerarReporte = async (tipo) => {
   if (!usuarioActual?.uid) return;
   
-  // Verificar límites por plan
-  const puede = await puedeGenerarReporte(tipo);
-  if (!puede) {
+  const plan = usuarioActual.plan || 'starter';
+  const reportesUsados = usuarioActual?.reportesGenerados?.[new Date().toISOString().slice(0, 7)] || 0;
+  
+  if (!puedeGenerarReporte(reportesUsados)) {
     const mensaje = getMensajeUpgrade(tipo);
     setError(mensaje);
     setTimeout(() => setError(null), 5000);
@@ -978,143 +984,155 @@ const handleGenerarReporte = async (tipo) => {
   setGenerandoReporte(true);
   
   try {
-    const doc = await generarReporte(tipo, usuarioActual, movimientos, cuentasPorPagar, inventario, idioma);
+    // 🔓 CORRECCIÓN 1: Si permites los reportes en Starter, respeta el 'tipo' seleccionado.
+    // Si quieres restringir tipos específicos por plan, usa un array de permisos en lugar de caparlo a 'consolidado'.
+    const tipoFinal = tipo; 
+    
+    // 🛡️ CORRECCIÓN 2: Declarar variables locales seguras para evitar el ReferenceError de la consola
+    const capitalInyectado = usuarioActual?.aportesPersonales || 0;
+    
+    // Evaluamos si existen en el componente, si no, asignamos el fallback de manera segura
+    const valorRotacion = typeof rotacionInventario !== 'undefined' ? rotacionInventario : 0;
+    const valorTendencia = typeof tendenciaCrecimiento !== 'undefined' ? tendenciaCrecimiento : 1.08;
+    
+    // ✅ PASAR TODOS LOS PARÁMETROS VALIDADOS AL MOTOR
+   const doc = await generarReporte(
+  tipoFinal,
+  usuarioActual,
+  movimientos,
+  cuentasPorPagar,
+  inventario,
+  idioma,
+  capitalInyectado,
+  valorRotacion,
+  valorTendencia,
+  []  // 👈 AGREGAR ESTO AL FINAL (array vacío)
+);
     
     if (doc) {
-      // Registrar que se generó el reporte
       await registrarReporteGenerado();
       
-      // Descargar PDF
       const fecha = new Date();
-      const nombreArchivo = `Stratium_${tipo}_${fecha.toISOString().slice(0, 19).replace(/:/g, '-')}.pdf`;
+      const nombreArchivo = `Stratium_${tipoFinal}_${fecha.toISOString().slice(0, 10)}.pdf`;
       doc.save(nombreArchivo);
       
       setValidationMessage(`✅ ${idioma === 'en' ? 'Report generated successfully' : 'Reporte generado exitosamente'}`);
       setTimeout(() => setValidationMessage(null), 3000);
     } else {
-      setError(idioma === 'en' ? 'Error generating report' : 'Error generando reporte');
+      throw new Error(idioma === 'en' ? 'The generation engine did not return a valid document' : 'El motor de generación no devolvió un documento válido');
     }
     
   } catch (error) {
-    console.error('Error:', error);
+    console.error('Error generando reporte:', error);
     setError(error.message);
   } finally {
     setGenerandoReporte(false);
     setModalReporteAbierto(false);
-    setTipoReporteSeleccionado(null);
   }
 };
 
-// ============================================================
-// REPORTE CORTO (PREVIEW) - PARA PLAN STARTER (1 SOLA VEZ)
-// ============================================================
-const generarReportePreview = () => {
-  const doc = new jsPDF();
-  
-  // Título
-  doc.setFontSize(18);
-  doc.text('STRATIUM GLOBAL AI', 105, 20, { align: 'center' });
-  doc.setFontSize(14);
-  doc.text(idioma === 'en' ? 'Executive Report' : 'Reporte Ejecutivo', 105, 35, { align: 'center' });
-  doc.setFontSize(9);
-  doc.text(`${idioma === 'en' ? 'Generated' : 'Generado'}: ${new Date().toLocaleString()}`, 105, 45, { align: 'center' });
-  
-  // Estado de Resultados (PyG)
-  doc.setFontSize(12);
-  doc.text(idioma === 'en' ? 'Profit & Loss Statement' : 'Estado de Resultados', 20, 65);
-  doc.setFontSize(10);
-  doc.text(`${idioma === 'en' ? 'Sales' : 'Ventas'}: ${formatearValor(ventasTotales)}`, 25, 80);
-  doc.text(`${idioma === 'en' ? 'Expenses' : 'Gastos'}: ${formatearValor(gastosTotales)}`, 25, 90);
-  doc.text(`${idioma === 'en' ? 'Profit' : 'Utilidad'}: ${formatearValor(utilidadEstimada)}`, 25, 100);
-  doc.text(`${idioma === 'en' ? 'Margin' : 'Margen'}: ${margen}%`, 25, 110);
-  
-  // Inventario (Top 5)
-  doc.setFontSize(12);
-  doc.text(idioma === 'en' ? 'Inventory (Top 5)' : 'Inventario (Top 5)', 20, 130);
-  doc.setFontSize(9);
-  let y = 145;
-  const topInventario = inventario.slice(0, 5);
-  if (topInventario.length === 0) {
-    doc.text(idioma === 'en' ? 'No products in inventory' : 'No hay productos en inventario', 25, y);
-  } else {
-    topInventario.forEach(item => {
-      if (y > 270) return;
-      doc.text(`${item.producto}: ${item.cantidad} ${idioma === 'en' ? 'units' : 'unidades'}`, 25, y);
-      y += 8;
-    });
-  }
-  
-  // Pie de página
-  doc.setFontSize(8);
-  doc.text(idioma === 'en' 
-    ? 'This is a preview report. Upgrade your plan for complete reports.'
-    : 'Este es un reporte de prueba. Actualiza tu plan para reportes completos.', 
-    105, 285, { align: 'center' });
-  
-  doc.save(`STRATIUM_${idioma === 'en' ? 'Preview' : 'Vista'}.pdf`);
-};
+  // ============================================================
+  // REPORTE CORTO (PREVIEW) - PARA PLAN STARTER (1 SOLA VEZ)
+  // ============================================================
+  const generarReportePreview = async () => {
+    // 👇 CORRECCIÓN: Carga asíncrona segura de jsPDF para evitar ReferenceErrors en runtime
+    const { default: jsPDF } = await import('jspdf');
+    const doc = new jsPDF();
+    
+    doc.setFontSize(18);
+    doc.text('STRATIUM GLOBAL AI', 105, 20, { align: 'center' });
+    doc.setFontSize(14);
+    doc.text(idioma === 'en' ? 'Executive Report' : 'Reporte Ejecutivo', 105, 35, { align: 'center' });
+    doc.setFontSize(9);
+    doc.text(`${idioma === 'en' ? 'Generated' : 'Generado'}: ${new Date().toLocaleString()}`, 105, 45, { align: 'center' });
+    
+    doc.setFontSize(12);
+    doc.text(idioma === 'en' ? 'Profit & Loss Statement' : 'Estado de Resultados', 20, 65);
+    doc.setFontSize(10);
+    doc.text(`${idioma === 'en' ? 'Sales' : 'Ventas'}: ${formatearValor(ventasTotales)}`, 25, 80);
+    doc.text(`${idioma === 'en' ? 'Expenses' : 'Gastos'}: ${formatearValor(gastosTotales)}`, 25, 90);
+    doc.text(`${idioma === 'en' ? 'Profit' : 'Utilidad'}: ${formatearValor(utilidadEstimada)}`, 25, 100);
+    doc.text(`${idioma === 'en' ? 'Margin' : 'Margen'}: ${margen}%`, 25, 110);
+    
+    doc.setFontSize(12);
+    doc.text(idioma === 'en' ? 'Inventory (Top 5)' : 'Inventario (Top 5)', 20, 130);
+    doc.setFontSize(9);
+    let y = 145;
+    const topInventario = (inventario || []).slice(0, 5);
+    if (topInventario.length === 0) {
+      doc.text(idioma === 'en' ? 'No products in inventory' : 'No hay productos en inventario', 25, y);
+    } else {
+      topInventario.forEach(item => {
+        if (y > 270) return;
+        doc.text(`${item.producto}: ${item.cantidad} ${idioma === 'en' ? 'units' : 'unidades'}`, 25, y);
+        y += 8;
+      });
+    }
+    
+    doc.setFontSize(8);
+    doc.text(idioma === 'en' 
+      ? 'This is a preview report. Upgrade your plan for complete reports.'
+      : 'Este es un reporte de prueba. Actualiza tu plan para reportes completos.', 
+      105, 285, { align: 'center' });
+    
+    doc.save(`STRATIUM_${idioma === 'en' ? 'Preview' : 'Vista'}.pdf`);
+  };
 
   // ============================================================
   // EXPORTAR A EXCEL/CSV
   // ============================================================
   const exportarACSV = () => {
-  if (!usuarioActual?.uid) return;
-  
-  const plan = usuarioActual.plan || 'starter';
-  
-  // ✅ Verificar si el plan permite exportar (Pro, Business, Elite)
-  if (plan !== 'pro' && plan !== 'business' && plan !== 'elite') {
-    setFuncionBloqueada('Exportar a Excel/CSV');
-    setModalUpgradeOpen(true);
-    return;
-  }
-  
-  if (movimientos.length === 0) {
-    setError('No hay registros para exportar');
-    setTimeout(() => setError(null), 3000);
-    return;
-  }
-  
-  // ✅ Para Starter no debería llegar aquí, pero por si acaso, limitar a 30 registros
-  let datosAExportar = movimientos;
-  if (plan === 'starter') {
-    datosAExportar = movimientos.slice(0, 30);
-  }
-  
-  // Preparar datos para CSV
-  const headers = ['Fecha', 'Concepto', 'Categoría', 'Valor', 'Tipo', 'Cantidad', 'Proveedor', 'Factura'];
-  const rows = datosAExportar.map(m => [
-    m.fecha ? new Date(m.fecha).toLocaleDateString('es-CO') : '',
-    m.concepto || '',
-    m.categoria || '',
-    m.valor || 0,
-    m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso',
-    m.cantidad || 1,
-    m.proveedor || '',
-    m.numeroFactura || ''
-  ]);
-  
-  // Crear contenido CSV
-  const csvContent = [headers, ...rows].map(row => 
-    row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
-  ).join('\n');
-  
-  // Agregar BOM para caracteres especiales en español
-  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  const fecha = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-  
-  link.href = url;
-  link.setAttribute('download', `STRATIUM_GLOBAL_AI_Registros_${fecha}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-  
-  setValidationMessage(`✅ Exportados ${datosAExportar.length} registros a CSV`);
-  setTimeout(() => setValidationMessage(null), 4000);
-};
+    if (!usuarioActual?.uid) return;
+    
+    const plan = usuarioActual.plan || 'starter';
+    
+    // 🔒 REGLA ESTRICTA: Filtrado absoluto de planes autorizados
+    if (plan !== 'pro' && plan !== 'business' && plan !== 'elite') {
+      setFuncionBloqueada('Exportar a Excel/CSV');
+      setModalUpgradeOpen(true);
+      return;
+    }
+    
+    if (movimientos.length === 0) {
+      setError('No hay registros para exportar');
+      setTimeout(() => setError(null), 3000);
+      return;
+    }
+    
+    // ✅ OPTIMIZADO: Eliminamos la lógica muerta de starter ya que el filtro superior los frena
+    const datosAExportar = movimientos;
+    
+    const headers = ['Fecha', 'Concepto', 'Categoría', 'Valor', 'Tipo', 'Cantidad', 'Proveedor', 'Factura'];
+    const rows = datosAExportar.map(m => [
+      m.fecha ? new Date(m.fecha).toLocaleDateString('es-CO') : '',
+      m.concepto || '',
+      m.categoria || '',
+      m.valor || 0,
+      m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso',
+      m.cantidad || 1,
+      m.proveedor || '',
+      m.numeroFactura || ''
+    ]);
+    
+    const csvContent = [headers, ...rows].map(row => 
+      row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+    ).join('\n');
+    
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const fecha = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    
+    link.href = url;
+    link.setAttribute('download', `STRATIUM_GLOBAL_AI_Registros_${fecha}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    setValidationMessage(`✅ Exportados ${datosAExportar.length} registros a CSV`);
+    setTimeout(() => setValidationMessage(null), 4000);
+  };
 
   // ============================================================
   // RECUPERACIÓN DE CONTRASEÑA
@@ -1156,210 +1174,210 @@ const generarReportePreview = () => {
   }, []);
 
   // ============================================================
-// GENERAR DICTAMEN GENERAL (VERSIÓN MEJORADA)
-// ============================================================
-const generarDictamenGeneral = useCallback((movs, esPlanPago = false) => {
-  const hoy = new Date();
-  const primerDiaMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-  const fechaLimite = obtenerFechaLimiteHistorial();
-  const movimientosMes = movs.filter(m => {
-    if (!m.fecha) return false;
-    const fechaMov = new Date(m.fecha);
-    return fechaMov >= primerDiaMes && fechaMov <= hoy && fechaMov >= fechaLimite;
-  });
-  
-  const ventas = movimientosMes.filter(m => m.tipo === 'ingreso');
-  const egresos = movimientosMes.filter(m => m.tipo === 'egreso');
-  const ventasTotales = ventas.reduce((s, m) => s + m.valor, 0);
-  const egresosTotales = egresos.reduce((s, m) => s + m.valor, 0);
-  const utilidadNeta = ventasTotales - egresosTotales;
-  const margenSimple = ventasTotales > 0 ? ((utilidadNeta / ventasTotales) * 100).toFixed(1) : 0;
-  
-  // Clasificar costos variables y gastos fijos
-  const categoriasVariables = ['INVENTARIO', 'Insumos', 'Mercancía', 'Compra'];
-  const costosVariables = egresos.filter(m => categoriasVariables.includes(m.categoria)).reduce((s, m) => s + m.valor, 0);
-  const gastosFijos = egresosTotales - costosVariables;
-  
-  // Cálculo de los 6 márgenes
-  const margenBruto = ventasTotales > 0 ? ((ventasTotales - costosVariables) / ventasTotales) * 100 : 0;
-  const margenContribucion = ventasTotales > 0 ? ((ventasTotales - costosVariables) / ventasTotales) * 100 : 0;
-  const margenEBITDA = ventasTotales > 0 ? ((ventasTotales - costosVariables - gastosFijos) / ventasTotales) * 100 : 0;
-  const margenOperativo = ventasTotales > 0 ? ((utilidadNeta) / ventasTotales) * 100 : 0;
-  const margenEBT = ventasTotales > 0 ? ((utilidadNeta) / ventasTotales) * 100 : 0;
-  const margenNeto = ventasTotales > 0 ? ((utilidadNeta) / ventasTotales) * 100 : 0;
-  
-  // ROI (Retorno sobre Inversión)
-  const capitalTotalInvertido = (usuarioActual?.deudaConDueño || 0) + (usuarioActual?.aportesPersonales || 0);
-  const roi = capitalTotalInvertido > 0 ? ((utilidadNeta / capitalTotalInvertido) * 100).toFixed(1) : 0;
-  
-  const formatearValorLocal = (valor) => {
-    return new Intl.NumberFormat(idioma === 'es' ? 'es-CO' : 'en-US', {
-      style: 'currency', currency: idioma === 'es' ? 'COP' : 'USD',
-      minimumFractionDigits: 0, maximumFractionDigits: 0
-    }).format(Math.abs(valor));
-  };
-  
-  let textoDictamen = '';
-  
-  if (movimientosMes.length === 0) {
-    textoDictamen = idioma === 'es' 
-      ? 'No hay transacciones en el periodo actual. Comienza a registrar tus operaciones para obtener un análisis financiero.'
-      : 'No transactions in the current period. Start recording your operations to get a financial analysis.';
-  } else if (!esPlanPago) {
-    // ============================================================
-    // PLAN GRATUITO (ANZUELO)
-    // ============================================================
-    textoDictamen = idioma === 'es' 
-      ? '📊 REPORTE EJECUTIVO\n━━━━━━━━━━━━━━━━━━━━━\n'
-      : '📊 EXECUTIVE REPORT\n━━━━━━━━━━━━━━━━━━━━━\n';
-    textoDictamen += (idioma === 'es' ? '📈 Ventas: ' : '📈 Sales: ') + `${formatearValorLocal(ventasTotales)}\n`;
-    textoDictamen += (idioma === 'es' ? '📉 Gastos: ' : '📉 Expenses: ') + `${formatearValorLocal(egresosTotales)}\n`;
-    textoDictamen += (idioma === 'es' ? '💰 Utilidad Neta: ' : '💰 Net Profit: ') + `${formatearValorLocal(utilidadNeta)}\n`;
-    textoDictamen += (idioma === 'es' ? '📊 Margen Neto: ' : '📊 Net Margin: ') + `${margenSimple}%\n\n`;
-    
-    // Diagnóstico básico
-    if (utilidadNeta < 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '⚠️ Estás operando con pérdida. Revisa precios de venta o reduce costos.\n'
-        : '⚠️ You are operating at a loss. Review selling prices or reduce costs.\n');
-    } else if (margenSimple > 25) {
-      textoDictamen += (idioma === 'es' 
-        ? '✅ Excelente rentabilidad. Mantén la estrategia actual.\n'
-        : '✅ Excellent profitability. Maintain current strategy.\n');
-    } else if (margenSimple > 10) {
-      textoDictamen += (idioma === 'es' 
-        ? '📢 Rentabilidad saludable. Busca optimizar gastos para mejorar.\n'
-        : '📢 Healthy profitability. Look to optimize expenses to improve.\n');
-    } else {
-      textoDictamen += (idioma === 'es' 
-        ? '⚠️ Rentabilidad baja. Prioriza reducir costos o aumentar ventas.\n'
-        : '⚠️ Low profitability. Prioritize reducing costs or increasing sales.\n');
-    }
-    
-    // 🎯 GATILLO MENTAL PARA UPGRADE
-    textoDictamen += (idioma === 'es' 
-      ? '\n🔓 ¿Quieres saber tu Margen de Contribución, EBITDA y ROI?\n'
-      : '\n🔓 Want to know your Contribution Margin, EBITDA and ROI?\n');
-    textoDictamen += (idioma === 'es' 
-      ? '💡 Actualiza a Plan Business y descubre los 6 márgenes de rentabilidad real.\n'
-      : '💡 Upgrade to Business Plan and discover the 6 real profitability margins.\n');
-    
-    // ✅ VERIFICAR CAPITAL CERO PARA ROI (SOLO PARA PLAN DE PAGO)
-    if (capitalTotalInvertido === 0 && ventasTotales > 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '\n⚠️ Completa tu inversión inicial para calcular tu ROI (Retorno sobre Inversión). Registra tus aportes personales o deudas con el dueño.\n'
-        : '\n⚠️ Complete your initial investment to calculate your ROI (Return on Investment). Record your personal contributions or debts to the owner.\n');
-    }
-    
-    // Alerta de inventario lento
-    const productosLentos = inventario.filter(item => {
-      if (!item.producto || item.cantidad <= 0) return false;
-      const ventasProducto = movimientosMes.filter(m => 
-        m.tipo === 'ingreso' && 
-        m.concepto?.toLowerCase() === item.producto.toLowerCase()
-      );
-      if (ventasProducto.length === 0) return true;
-      const ultimaVenta = new Date(Math.max(...ventasProducto.map(v => new Date(v.fecha))));
-      const dias = Math.floor((hoy - ultimaVenta) / (1000 * 60 * 60 * 24));
-      return dias > 180;
+  // GENERAR DICTAMEN GENERAL (VERSIÓN MEJORADA)
+  // ============================================================
+  const generarDictamenGeneral = useCallback((movs, esPlanPago = false) => {
+    const hoy = new Date();
+    const primerDiaMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const fechaLimite = obtenerFechaLimiteHistorial();
+    const movimientosMes = movs.filter(m => {
+      if (!m.fecha) return false;
+      const fechaMov = new Date(m.fecha);
+      return fechaMov >= primerDiaMes && fechaMov <= hoy && fechaMov >= fechaLimite;
     });
     
-    if (productosLentos.length > 0) {
-      textoDictamen += (idioma === 'es' ? '\n⚠️ ALERTA DE INVENTARIO:\n' : '\n⚠️ INVENTORY ALERT:\n');
-      productosLentos.slice(0, 3).forEach(p => {
-        textoDictamen += `   • ${p.producto}: ${p.cantidad} ${idioma === 'es' ? 'unidades sin rotación' : 'units without rotation'}\n`;
+    const ventas = movimientosMes.filter(m => m.tipo === 'ingreso');
+    const egresos = movimientosMes.filter(m => m.tipo === 'egreso');
+    const ventasTotales = ventas.reduce((s, m) => s + m.valor, 0);
+    const egresosTotales = egresos.reduce((s, m) => s + m.valor, 0);
+    const utilidadNeta = ventasTotales - egresosTotales;
+    const margenSimple = ventasTotales > 0 ? ((utilidadNeta / ventasTotales) * 100).toFixed(1) : 0;
+    
+    // Clasificar costos variables y gastos fijos
+    const categoriasVariables = ['INVENTARIO', 'Insumos', 'Mercancía', 'Compra'];
+    const costosVariables = egresos.filter(m => categoriasVariables.includes(m.categoria)).reduce((s, m) => s + m.valor, 0);
+    const gastosFijos = egresosTotales - costosVariables;
+    
+    // Cálculo de los 6 márgenes
+    const margenBruto = ventasTotales > 0 ? ((ventasTotales - costosVariables) / ventasTotales) * 100 : 0;
+    const margenContribucion = ventasTotales > 0 ? ((ventasTotales - costosVariables) / ventasTotales) * 100 : 0;
+    const margenEBITDA = ventasTotales > 0 ? ((ventasTotales - costosVariables - gastosFijos) / ventasTotales) * 100 : 0;
+    const margenOperativo = ventasTotales > 0 ? ((utilidadNeta) / ventasTotales) * 100 : 0;
+    const margenEBT = ventasTotales > 0 ? ((utilidadNeta) / ventasTotales) * 100 : 0;
+    const margenNeto = ventasTotales > 0 ? ((utilidadNeta) / ventasTotales) * 100 : 0;
+    
+    // ROI (Retorno sobre Inversión)
+    const capitalTotalInvertido = (usuarioActual?.deudaConDueño || 0) + (usuarioActual?.aportesPersonales || 0);
+    const roi = capitalTotalInvertido > 0 ? ((utilidadNeta / capitalTotalInvertido) * 100).toFixed(1) : 0;
+    
+    const formatearValorLocal = (valor) => {
+      return new Intl.NumberFormat(idioma === 'es' ? 'es-CO' : 'en-US', {
+        style: 'currency', currency: idioma === 'es' ? 'COP' : 'USD',
+        minimumFractionDigits: 0, maximumFractionDigits: 0
+      }).format(Math.abs(valor));
+    };
+    
+    let textoDictamen = '';
+    
+    if (movimientosMes.length === 0) {
+      textoDictamen = idioma === 'es' 
+        ? 'No hay transacciones en el periodo actual. Comienza a registrar tus operaciones para obtener un análisis financiero.'
+        : 'No transactions in the current period. Start recording your operations to get a financial analysis.';
+    } else if (!esPlanPago) {
+      // ============================================================
+      // PLAN GRATUITO (ANZUELO)
+      // ============================================================
+      textoDictamen = idioma === 'es' 
+        ? '📊 REPORTE EJECUTIVO\n━━━━━━━━━━━━━━━━━━━━━\n'
+        : '📊 EXECUTIVE REPORT\n━━━━━━━━━━━━━━━━━━━━━\n';
+      textoDictamen += (idioma === 'es' ? '📈 Ventas: ' : '📈 Sales: ') + `${formatearValorLocal(ventasTotales)}\n`;
+      textoDictamen += (idioma === 'es' ? '📉 Gastos: ' : '📉 Expenses: ') + `${formatearValorLocal(egresosTotales)}\n`;
+      textoDictamen += (idioma === 'es' ? '💰 Utilidad Neta: ' : '💰 Net Profit: ') + `${formatearValorLocal(utilidadNeta)}\n`;
+      textoDictamen += (idioma === 'es' ? '📊 Margen Neto: ' : '📊 Net Margin: ') + `${margenSimple}%\n\n`;
+      
+      // Diagnóstico básico
+      if (utilidadNeta < 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '⚠️ Estás operando con pérdida. Revisa precios de venta o reduce costos.\n'
+          : '⚠️ You are operating at a loss. Review selling prices or reduce costs.\n');
+      } else if (margenSimple > 25) {
+        textoDictamen += (idioma === 'es' 
+          ? '✅ Excelente rentabilidad. Mantén la estrategia actual.\n'
+          : '✅ Excellent profitability. Maintain current strategy.\n');
+      } else if (margenSimple > 10) {
+        textoDictamen += (idioma === 'es' 
+          ? '📢 Rentabilidad saludable. Busca optimizar gastos para mejorar.\n'
+          : '📢 Healthy profitability. Look to optimize expenses to improve.\n');
+      } else {
+        textoDictamen += (idioma === 'es' 
+          ? '⚠️ Rentabilidad baja. Prioriza reducir costos o aumentar ventas.\n'
+          : '⚠️ Low profitability. Prioritize reducing costs or increasing sales.\n');
+      }
+      
+      // 🎯 GATILLO MENTAL PARA UPGRADE
+      textoDictamen += (idioma === 'es' 
+        ? '\n🔓 ¿Quieres saber tu Margen de Contribución, EBITDA y ROI?\n'
+        : '\n🔓 Want to know your Contribution Margin, EBITDA and ROI?\n');
+      textoDictamen += (idioma === 'es' 
+        ? '💡 Actualiza a Plan Business y descubre los 6 márgenes de rentabilidad real.\n'
+        : '💡 Upgrade to Business Plan and discover the 6 real profitability margins.\n');
+      
+      // ✅ VERIFICAR CAPITAL CERO PARA ROI (SOLO PARA PLAN DE PAGO)
+      if (capitalTotalInvertido === 0 && ventasTotales > 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '\n⚠️ Completa tu inversión inicial para calcular tu ROI (Retorno sobre Inversión). Registra tus aportes personales o deudas con el dueño.\n'
+          : '\n⚠️ Complete your initial investment to calculate your ROI (Return on Investment). Record your personal contributions or debts to the owner.\n');
+      }
+      
+      // Alerta de inventario lento
+      const productosLentos = inventario.filter(item => {
+        if (!item.producto || item.cantidad <= 0) return false;
+        const ventasProducto = movimientosMes.filter(m => 
+          m.tipo === 'ingreso' && 
+          m.concepto?.toLowerCase() === item.producto.toLowerCase()
+        );
+        if (ventasProducto.length === 0) return true;
+        const ultimaVenta = new Date(Math.max(...ventasProducto.map(v => new Date(v.fecha))));
+        const dias = Math.floor((hoy - ultimaVenta) / (1000 * 60 * 60 * 24));
+        return dias > 180;
       });
-    }
-    
-  } else {
-    // ============================================================
-    // PLAN DE PAGO (BUSINESS/ELITE) - ANÁLISIS COMPLETO
-    // ============================================================
-    textoDictamen = idioma === 'es'
-      ? '📊 ANALISIS FINANCIERO DETALLADO\n━━━━━━━━━━━━━━━━━━━━━\n'
-      : '📊 DETAILED FINANCIAL ANALYSIS\n━━━━━━━━━━━━━━━━━━━━━\n';
-    textoDictamen += (idioma === 'es' ? `Período: ${obtenerPrimerDiaMes()} al ${obtenerFechaActual()}\n` : `Period: ${obtenerPrimerDiaMes()} to ${obtenerFechaActual()}\n`);
-    textoDictamen += (idioma === 'es' ? '📈 Ventas: ' : '📈 Sales: ') + `${formatearValorLocal(ventasTotales)}\n`;
-    textoDictamen += (idioma === 'es' ? '📉 Costos Variables: ' : '📉 Variable Costs: ') + `${formatearValorLocal(costosVariables)}\n`;
-    textoDictamen += (idioma === 'es' ? '📉 Gastos Fijos: ' : '📉 Fixed Expenses: ') + `${formatearValorLocal(gastosFijos)}\n`;
-    textoDictamen += (idioma === 'es' ? '💰 Utilidad Neta: ' : '💰 Net Profit: ') + `${formatearValorLocal(utilidadNeta)}\n\n`;
-    
-    textoDictamen += (idioma === 'es' ? '💰 MÁRGENES DE UTILIDAD:\n' : '💰 PROFIT MARGINS:\n');
-    textoDictamen += (idioma === 'es' ? '   • Margen Bruto: ' : '   • Gross Margin: ') + `${margenBruto.toFixed(1)}%\n`;
-    textoDictamen += (idioma === 'es' ? '   • Margen de Contribución: ' : '   • Contribution Margin: ') + `${margenContribucion.toFixed(1)}%\n`;
-    textoDictamen += (idioma === 'es' ? '   • Margen EBITDA: ' : '   • EBITDA Margin: ') + `${margenEBITDA.toFixed(1)}%\n`;
-    textoDictamen += (idioma === 'es' ? '   • Margen Operativo: ' : '   • Operating Margin: ') + `${margenOperativo.toFixed(1)}%\n`;
-    textoDictamen += (idioma === 'es' ? '   • Margen EBT: ' : '   • EBT Margin: ') + `${margenEBT.toFixed(1)}%\n`;
-    textoDictamen += (idioma === 'es' ? '   • Margen Neto: ' : '   • Net Margin: ') + `${margenNeto.toFixed(1)}%\n\n`;
-    
-    textoDictamen += (idioma === 'es' ? '📊 INDICADORES ADICIONALES:\n' : '📊 ADDITIONAL INDICATORS:\n');
-    textoDictamen += (idioma === 'es' ? '   • ROI (Retorno sobre Inversión): ' : '   • ROI (Return on Investment): ') + `${roi}%\n\n`;
-    
-    // ✅ VERIFICAR CAPITAL CERO PARA ROI
-    if (capitalTotalInvertido === 0 && ventasTotales > 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '⚠️ Completa tu inversión inicial para calcular tu ROI (Retorno sobre Inversión). Registra tus aportes personales o deudas con el dueño.\n\n'
-        : '⚠️ Complete your initial investment to calculate your ROI (Return on Investment). Record your personal contributions or debts to the owner.\n\n');
-    }
-    
-    // Diagnóstico ejecutivo
-    if (ventasTotales === 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '⚠️ No hay ventas registradas. Activa tu estrategia comercial.\n'
-        : '⚠️ No sales recorded. Activate your commercial strategy.\n');
-    } else if (utilidadNeta < 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '🚨 Estás operando con pérdida de ' + formatearValorLocal(Math.abs(utilidadNeta)) + '. Necesitas aumentar precios un mínimo del ' + (Math.abs(margenNeto) + 10).toFixed(0) + '% o reducir costos.\n'
-        : '🚨 You are operating at a loss of ' + formatearValorLocal(Math.abs(utilidadNeta)) + '. You need to increase prices by a minimum of ' + (Math.abs(margenNeto) + 10).toFixed(0) + '% or reduce costs.\n');
-    } else if (margenNeto > 25) {
-      textoDictamen += (idioma === 'es' 
-        ? '✅ Excelente rentabilidad (margen neto ' + margenNeto.toFixed(1) + '%). Tu ROI del ' + roi + '% indica que la inversión está generando buenos retornos.\n'
-        : '✅ Excellent profitability (net margin ' + margenNeto.toFixed(1) + '%). Your ROI of ' + roi + '% indicates that the investment is generating good returns.\n');
-    } else if (margenNeto > 15) {
-      textoDictamen += (idioma === 'es' 
-        ? '📢 Buena rentabilidad (margen neto ' + margenNeto.toFixed(1) + '%). Optimiza gastos para alcanzar el 25%.\n'
-        : '📢 Good profitability (net margin ' + margenNeto.toFixed(1) + '%). Optimize expenses to reach 25%.\n');
-    } else if (margenNeto > 5) {
-      textoDictamen += (idioma === 'es' 
-        ? '⚠️ Margen ajustado (' + margenNeto.toFixed(1) + '%). Reduce gastos fijos o revisa precios de proveedores.\n'
-        : '⚠️ Tight margin (' + margenNeto.toFixed(1) + '%). Reduce fixed costs or review supplier prices.\n');
+      
+      if (productosLentos.length > 0) {
+        textoDictamen += (idioma === 'es' ? '\n⚠️ ALERTA DE INVENTARIO:\n' : '\n⚠️ INVENTORY ALERT:\n');
+        productosLentos.slice(0, 3).forEach(p => {
+          textoDictamen += `   • ${p.producto}: ${p.cantidad} ${idioma === 'es' ? 'unidades sin rotación' : 'units without rotation'}\n`;
+        });
+      }
+      
     } else {
-      textoDictamen += (idioma === 'es' 
-        ? '🔴 Rentabilidad insuficiente (' + margenNeto.toFixed(1) + '%). Reestructura precios o elimina productos no rentables.\n'
-        : '🔴 Insufficient profitability (' + margenNeto.toFixed(1) + '%). Restructure prices or eliminate unprofitable products.\n');
+      // ============================================================
+      // PLAN DE PAGO (BUSINESS/ELITE) - ANÁLISIS COMPLETO
+      // ============================================================
+      textoDictamen = idioma === 'es'
+        ? '📊 ANALISIS FINANCIERO DETALLADO\n━━━━━━━━━━━━━━━━━━━━━\n'
+        : '📊 DETAILED FINANCIAL ANALYSIS\n━━━━━━━━━━━━━━━━━━━━━\n';
+      textoDictamen += (idioma === 'es' ? `Período: ${obtenerPrimerDiaMes()} al ${obtenerFechaActual()}\n` : `Period: ${obtenerPrimerDiaMes()} to ${obtenerFechaActual()}\n`);
+      textoDictamen += (idioma === 'es' ? '📈 Ventas: ' : '📈 Sales: ') + `${formatearValorLocal(ventasTotales)}\n`;
+      textoDictamen += (idioma === 'es' ? '📉 Costos Variables: ' : '📉 Variable Costs: ') + `${formatearValorLocal(costosVariables)}\n`;
+      textoDictamen += (idioma === 'es' ? '📉 Gastos Fijos: ' : '📉 Fixed Expenses: ') + `${formatearValorLocal(gastosFijos)}\n`;
+      textoDictamen += (idioma === 'es' ? '💰 Utilidad Neta: ' : '💰 Net Profit: ') + `${formatearValorLocal(utilidadNeta)}\n\n`;
+      
+      textoDictamen += (idioma === 'es' ? '💰 MÁRGENES DE UTILIDAD:\n' : '💰 PROFIT MARGINS:\n');
+      textoDictamen += (idioma === 'es' ? '   • Margen Bruto: ' : '   • Gross Margin: ') + `${margenBruto.toFixed(1)}%\n`;
+      textoDictamen += (idioma === 'es' ? '   • Margen de Contribución: ' : '   • Contribution Margin: ') + `${margenContribucion.toFixed(1)}%\n`;
+      textoDictamen += (idioma === 'es' ? '   • Margen EBITDA: ' : '   • EBITDA Margin: ') + `${margenEBITDA.toFixed(1)}%\n`;
+      textoDictamen += (idioma === 'es' ? '   • Margen Operativo: ' : '   • Operating Margin: ') + `${margenOperativo.toFixed(1)}%\n`;
+      textoDictamen += (idioma === 'es' ? '   • Margen EBT: ' : '   • EBT Margin: ') + `${margenEBT.toFixed(1)}%\n`;
+      textoDictamen += (idioma === 'es' ? '   • Margen Neto: ' : '   • Net Margin: ') + `${margenNeto.toFixed(1)}%\n\n`;
+      
+      textoDictamen += (idioma === 'es' ? '📊 INDICADORES ADICIONALES:\n' : '📊 ADDITIONAL INDICATORS:\n');
+      textoDictamen += (idioma === 'es' ? '   • ROI (Retorno sobre Inversión): ' : '   • ROI (Return on Investment): ') + `${roi}%\n\n`;
+      
+      // ✅ VERIFICAR CAPITAL CERO PARA ROI
+      if (capitalTotalInvertido === 0 && ventasTotales > 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '⚠️ Completa tu inversión inicial para calcular tu ROI (Retorno sobre Inversión). Registra tus aportes personales o deudas con el dueño.\n\n'
+          : '⚠️ Complete your initial investment to calculate your ROI (Return on Investment). Record your personal contributions or debts to the owner.\n\n');
+      }
+      
+      // Diagnóstico ejecutivo
+      if (ventasTotales === 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '⚠️ No hay ventas registradas. Activa tu estrategia comercial.\n'
+          : '⚠️ No sales recorded. Activate your commercial strategy.\n');
+      } else if (utilidadNeta < 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '🚨 Estás operando con pérdida de ' + formatearValorLocal(Math.abs(utilidadNeta)) + '. Necesitas aumentar precios un mínimo del ' + (Math.abs(margenNeto) + 10).toFixed(0) + '% o reducir costos.\n'
+          : '🚨 You are operating at a loss of ' + formatearValorLocal(Math.abs(utilidadNeta)) + '. You need to increase prices by a minimum of ' + (Math.abs(margenNeto) + 10).toFixed(0) + '% or reduce costs.\n');
+      } else if (margenNeto > 25) {
+        textoDictamen += (idioma === 'es' 
+          ? '✅ Excelente rentabilidad (margen neto ' + margenNeto.toFixed(1) + '%). Tu ROI del ' + roi + '% indica que la inversión está generando buenos retornos.\n'
+          : '✅ Excellent profitability (net margin ' + margenNeto.toFixed(1) + '%). Your ROI of ' + roi + '% indicates that the investment is generating good returns.\n');
+      } else if (margenNeto > 15) {
+        textoDictamen += (idioma === 'es' 
+          ? '📢 Buena rentabilidad (margen neto ' + margenNeto.toFixed(1) + '%). Optimiza gastos para alcanzar el 25%.\n'
+          : '📢 Good profitability (net margin ' + margenNeto.toFixed(1) + '%). Optimize expenses to reach 25%.\n');
+      } else if (margenNeto > 5) {
+        textoDictamen += (idioma === 'es' 
+          ? '⚠️ Margen ajustado (' + margenNeto.toFixed(1) + '%). Reduce gastos fijos o revisa precios de proveedores.\n'
+          : '⚠️ Tight margin (' + margenNeto.toFixed(1) + '%). Reduce fixed costs or review supplier prices.\n');
+      } else {
+        textoDictamen += (idioma === 'es' 
+          ? '🔴 Rentabilidad insuficiente (' + margenNeto.toFixed(1) + '%). Reestructura precios o elimina productos no rentables.\n'
+          : '🔴 Insufficient profitability (' + margenNeto.toFixed(1) + '%). Restructure prices or eliminate unprofitable products.\n');
+      }
+      
+      // Recomendaciones específicas
+      if (gastosFijos > ventasTotales * 0.4 && ventasTotales > 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '💡 Tus gastos fijos representan más del 40% de las ventas. Reduce arriendo o renegocia servicios.\n'
+          : '💡 Your fixed expenses represent more than 40% of sales. Reduce rent or renegotiate services.\n');
+      }
+      
+      if (margenContribucion < 30 && ventasTotales > 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '💡 Tu margen de contribución es bajo (' + margenContribucion.toFixed(1) + '%). Revisa costos de materia prima o aumenta precios.\n'
+          : '💡 Your contribution margin is low (' + margenContribucion.toFixed(1) + '%). Review raw material costs or increase prices.\n');
+      }
+      
+      if (roi < 10 && roi > 0) {
+        textoDictamen += (idioma === 'es' 
+          ? '💡 Tu ROI es bajo (' + roi + '%). Busca inversiones con mayor retorno o reduce el capital invertido.\n'
+          : '💡 Your ROI is low (' + roi + '%). Look for investments with higher returns or reduce invested capital.\n');
+      } else if (roi > 30) {
+        textoDictamen += (idioma === 'es' 
+          ? '✅ ¡Excelente ROI del ' + roi + '%! Tu inversión está generando muy buenos retornos.\n'
+          : '✅ Excellent ROI of ' + roi + '%! Your investment is generating very good returns.\n');
+      }
+      
+      textoDictamen += (idioma === 'es' ? '\n💵 Capital Inyectado: ' : '\n💵 Injected Capital: ') + `${formatearValorLocal(usuarioActual?.aportesPersonales || 0)}\n`;
+      textoDictamen += (idioma === 'es' ? '🏦 Deuda con Dueño: ' : '🏦 Debt to Owner: ') + `${formatearValorLocal(usuarioActual?.deudaConDueño || 0)}\n`;
     }
     
-    // Recomendaciones específicas
-    if (gastosFijos > ventasTotales * 0.4 && ventasTotales > 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '💡 Tus gastos fijos representan más del 40% de las ventas. Reduce arriendo o renegocia servicios.\n'
-        : '💡 Your fixed expenses represent more than 40% of sales. Reduce rent or renegotiate services.\n');
-    }
-    
-    if (margenContribucion < 30 && ventasTotales > 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '💡 Tu margen de contribución es bajo (' + margenContribucion.toFixed(1) + '%). Revisa costos de materia prima o aumenta precios.\n'
-        : '💡 Your contribution margin is low (' + margenContribucion.toFixed(1) + '%). Review raw material costs or increase prices.\n');
-    }
-    
-    if (roi < 10 && roi > 0) {
-      textoDictamen += (idioma === 'es' 
-        ? '💡 Tu ROI es bajo (' + roi + '%). Busca inversiones con mayor retorno o reduce el capital invertido.\n'
-        : '💡 Your ROI is low (' + roi + '%). Look for investments with higher returns or reduce invested capital.\n');
-    } else if (roi > 30) {
-      textoDictamen += (idioma === 'es' 
-        ? '✅ ¡Excelente ROI del ' + roi + '%! Tu inversión está generando muy buenos retornos.\n'
-        : '✅ Excellent ROI of ' + roi + '%! Your investment is generating very good returns.\n');
-    }
-    
-    textoDictamen += (idioma === 'es' ? '\n💵 Capital Inyectado: ' : '\n💵 Injected Capital: ') + `${formatearValorLocal(usuarioActual?.aportesPersonales || 0)}\n`;
-    textoDictamen += (idioma === 'es' ? '🏦 Deuda con Dueño: ' : '🏦 Debt to Owner: ') + `${formatearValorLocal(usuarioActual?.deudaConDueño || 0)}\n`;
-  }
+    setDictamenGeneral(textoDictamen);
+  }, [obtenerFechaLimiteHistorial, obtenerPrimerDiaMes, obtenerFechaActual, inventario, usuarioActual, idioma]);
   
-  setDictamenGeneral(textoDictamen);
-}, [obtenerFechaLimiteHistorial, obtenerPrimerDiaMes, obtenerFechaActual, inventario, usuarioActual, idioma]);
-  
-// ============================================================
+  // ============================================================
   // REGISTRAR COMPRA CON FECHA DE VENCIMIENTO (NUEVO)
   // ============================================================
   const registrarCompraConVencimiento = async (texto, concepto, valor, cantidad, fechaVencimiento = null) => {
@@ -1509,121 +1527,21 @@ const generarDictamenGeneral = useCallback((movs, esPlanPago = false) => {
     }
   };
 
-    // ============================================================
-  // FUNCIÓN DE ESCANEO OCR REAL
   // ============================================================
-  const procesarEscaneoOCRReal = async (textoComando, imagenFile, db, registrosCollection, inventarioCollection, userId, monedaUsuario, fuentePago = 'negocio') => {
-  try {
-    const resultadoOCR = await handleEscaneoDocumentos(imagenFile, textoComando, monedaUsuario);
-    
-    if (!resultadoOCR.success) {
-      return { tipo: 'error', mensaje: resultadoOCR.mensaje };
-    }
-    
-    // 🔥 NUEVO: Identificar producto objetivo para revender
-    const matchProducto = textoComando.match(/(?:escanea|scan):\s*(?:compra|purchase)\s+(?:de\s+)?([a-záéíóúñ\s]+?)(?:\s+el\s+resto|\s+para\s+uso\s+personal|\s*$)/i);
-    const productoObjetivo = matchProducto ? matchProducto[1].trim().toLowerCase() : null;
-    
-    let productosReventa = [];
-    let productosGastoPersonal = [];
-    
-    if (productoObjetivo) {
-      // Separar productos según el objetivo
-      for (const producto of resultadoOCR.productosReventa) {
-        if (producto.nombre.toLowerCase().includes(productoObjetivo)) {
-          productosReventa.push(producto);
-        } else {
-          productosGastoPersonal.push(producto);
-        }
-      }
-    } else {
-      // Si no hay producto objetivo, todo va a inventario
-      productosReventa = resultadoOCR.productosReventa;
-    }
-    
-    // 🔥 NUEVO: Registrar productos para revender (inventario)
-    for (const producto of productosReventa) {
-      await registrarCompraEnRegistros({
-        concepto: producto.nombre,
-        cantidad: producto.cantidad,
-        valor_unitario_base: producto.precioUnitario,
-        tax_item: producto.impuestoValor,
-        flujo: 'INVENTARIO',
-        tercero: resultadoOCR.proveedor,
-        estado: resultadoOCR.estado,
-        factura: resultadoOCR.factura,
-        fecha: resultadoOCR.fecha,
-        moneda: monedaUsuario,
-        fuentePago: fuentePago  // ✅ NUEVO: Guardar fuente de pago
-      }, db, userId);
-      
-      await actualizarInventarioAcumulado(producto.nombre, producto.cantidad, producto.precioUnitario, db, userId);
-    }
-    
-    // 🔥 NUEVO: Registrar gastos personales (NO van a inventario)
-    if (productosGastoPersonal.length > 0) {
-      let totalGastosPersonales = 0;
-      for (const producto of productosGastoPersonal) {
-        totalGastosPersonales += producto.cantidad * producto.precioUnitario;
-      }
-      
-      await addDoc(registrosCollection, {
-        texto: `Gasto personal: ${productosGastoPersonal.map(p => `${p.cantidad}x ${p.nombre}`).join(', ')}`,
-        concepto: 'Gastos Personales',
-        valor: totalGastosPersonales,
-        tipo: 'egreso',
-        categoria: 'GASTO_NO_OPERACIONAL',
-        emoji: '💸',
-        cantidad: productosGastoPersonal.reduce((sum, p) => sum + p.cantidad, 0),
-        fecha: serverTimestamp(),
-        userId: userId,
-        fuentePago: fuentePago,  // ✅ NUEVO: Guardar fuente de pago
-        esAportePersonal: fuentePago === 'personal'
-      });
-    }
-    
-    let mensaje = `✅ Factura procesada: ${productosReventa.length} productos agregados al inventario.`;
-    if (productosGastoPersonal.length > 0) {
-      mensaje += ` ${productosGastoPersonal.length} productos registrados como gastos personales.`;
-    }
-    
-    return {
-      tipo: 'escaneo',
-      mensaje: mensaje,
-      productosReventa,
-      productosGastoPersonal
-    };
-    
-  } catch (err) {
-    console.error('Error en escaneo OCR:', err);
-    return { tipo: 'error', mensaje: err.message };
-  }
-};
-
-  // ============================================================
-  // PROCESAR COMANDOS (MODIFICADO PARA PREGUNTAR POR VENCIMIENTO)
+  // PROCESAR COMANDOS (SIN OCR)
   // ============================================================
   const procesarComando = async (texto) => {
     if (!usuarioActual?.uid) return { tipo: 'error', mensaje: 'Debes iniciar sesión para registrar operaciones' };
     
     const textoLower = texto.toLowerCase();
     
-    if (textoLower.startsWith('escanea:') || textoLower.startsWith('scan:')) {
-      setInputValue(texto);
-      
-      // ✅ NUEVO: Preguntar fuente de pago antes de escanear
-      const fuente = window.confirm('¿Esta compra fue pagada con?\n\nOK = Fondos del negocio\nCancelar = Fondos personales');
-      const fuentePago = fuente ? 'negocio' : 'personal';
-      
-      seleccionarImagenFactura(fuentePago);
-      return { tipo: 'info', mensaje: 'Selecciona una imagen de la factura para escanear' };
-    }
+    // ❌ ELIMINADO: Escaneo OCR (ya no se usa)
     
     if (textoLower.includes('genera: reporte') || textoLower.includes('genera reporte') ||
         textoLower.includes('presenta: reporte') || textoLower.includes('presenta reporte') ||
         textoLower.includes('generate: report') || textoLower.includes('generate report')) {
-      await generarReportePDF(false);
-      return { tipo: 'reporte', mensaje: 'Generando reporte PDF...' };
+      setModalReporteAbierto(true);
+      return { tipo: 'reporte', mensaje: 'Abrir selector de reportes...' };
     }
     
     if ((textoLower.includes('compra') || textoLower.includes('purchase')) && textoLower.includes('credito')) {
@@ -1699,8 +1617,6 @@ const generarDictamenGeneral = useCallback((movs, esPlanPago = false) => {
         concepto = concepto.replace(/\d+(?:[.,]\d+)*/g, '').replace(/por\s+\d+.*/i, '').trim();
         if (concepto.length > 50) concepto = concepto.substring(0, 50);
         
-        validarStockDisponible(concepto, cantidad);
-        
         await addDoc(registrosCollection, {
           texto: texto,
           concepto: concepto,
@@ -1738,171 +1654,36 @@ const generarDictamenGeneral = useCallback((movs, esPlanPago = false) => {
     return null;
   };
 
-// ============================================================
-// FUNCIÓN PARA GUARDAR PRODUCTO EN CATÁLOGO
-// ============================================================
-const guardarProductoEnCatalogo = async (nombreProducto, userId) => {
-  if (!nombreProducto || !userId) return;
-  
-  try {
-    const nombreNormalizado = nombreProducto.toLowerCase().trim();
-    
-    // Buscar si ya existe
-    const q = query(
-      collection(db, 'products'),
-      where('userId', '==', userId),
-      where('nombreNormalizado', '==', nombreNormalizado)
-    );
-    const snapshot = await getDocs(q);
-    
-    if (snapshot.empty) {
-      // Producto nuevo: guardar en catálogo
-      await addDoc(collection(db, 'products'), {
-        nombre: nombreProducto,
-        nombreNormalizado: nombreNormalizado,
-        userId: userId,
-        fechaCreacion: serverTimestamp(),
-        ultimaActualizacion: serverTimestamp()
-      });
-      console.log(`✅ Producto "${nombreProducto}" agregado al catálogo`);
-    }
-  } catch (error) {
-    console.error('Error guardando producto en catálogo:', error);
-  }
-};
-
   // ============================================================
-  // FUNCIONES DE OCR
+  // FUNCIÓN PARA GUARDAR PRODUCTO EN CATÁLOGO
   // ============================================================
-  const seleccionarImagenFactura = (fuentePago = 'negocio') => {
-    // ✅ Verificar autenticación primero
-    if (!usuarioActual?.uid) {
-      setError('Debes iniciar sesión para escanear facturas');
-      setTimeout(() => setError(null), 3000);
-      return;
-    }
-
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        setImagenFactura(file);
-        setProcesandoOCR(true);
-        try {
-          await procesarOCRConImagen(file, fuentePago);
-        } catch (err) {
-          console.error('Error en OCR:', err);
-          setError('Error al procesar la factura');
-          setTimeout(() => setError(null), 5000);
-          setProcesandoOCR(false);
-        }
-      }
-    };
-    input.click();
-  };
-
-  const procesarOCRConImagen = async (imagenFile, fuentePago = 'negocio') => {
-    if (!usuarioActual?.uid || !imagenFile) {
-      setError('Usuario no autenticado o imagen no válida');
-      return;
-    }
-    
-    setProcesandoOCR(true);
+  const guardarProductoEnCatalogo = async (nombreProducto, userId) => {
+    if (!nombreProducto || !userId) return;
     
     try {
-      // ✅ Usar la nueva función de Google Vision
-      const resultado = await escanearFacturaConVision(imagenFile, moneda?.codigo || 'COP');
+      const nombreNormalizado = nombreProducto.toLowerCase().trim();
       
-      if (resultado.success) {
-        // ✅ Formatear productos para el modal
-        const itemsConIVA = (resultado.productos || []).map(producto => {
-          const cantidad = producto.cantidad || 1;
-          const precioUnitario = producto.precioUnitario || 0;
-          const valorProducto = cantidad * precioUnitario;
-          const subtotal = (resultado.productos || []).reduce((sum, p) => sum + ((p.cantidad || 1) * (p.precioUnitario || 0)), 0);
-          const ivaProporcional = subtotal > 0 ? (valorProducto / subtotal) * (resultado.totalImpuestos || 0) : 0;
-          
-          return {
-            nombre: producto.nombre || 'Producto sin nombre',
-            cantidad: cantidad,
-            precioUnitario: precioUnitario,
-            iva: ivaProporcional
-          };
+      // Buscar si ya existe
+      const q = query(
+        collection(db, 'products'),
+        where('userId', '==', userId),
+        where('nombreNormalizado', '==', nombreNormalizado)
+      );
+      const snapshot = await getDocs(q);
+      
+      if (snapshot.empty) {
+        // Producto nuevo: guardar en catálogo
+        await addDoc(collection(db, 'products'), {
+          nombre: nombreProducto,
+          nombreNormalizado: nombreNormalizado,
+          userId: userId,
+          fechaCreacion: serverTimestamp(),
+          ultimaActualizacion: serverTimestamp()
         });
-        
-        setItemsOCR(itemsConIVA);
-        setProveedorOCR(resultado.proveedor || 'Proveedor no identificado');
-        setTotalFacturaOCR(resultado.total || 0);
-        setTotalImpuestosOCR(resultado.totalImpuestos || 0);
-        setMostrarModalValidacion(true);
-      } else {
-        setError(resultado.mensaje || 'Error al procesar la factura');
-        setTimeout(() => setError(null), 5000);
+        console.log(`✅ Producto "${nombreProducto}" agregado al catálogo`);
       }
-    } catch (err) {
-      console.error('Error en OCR:', err);
-      setError('Error al procesar la factura. Intenta de nuevo.');
-      setTimeout(() => setError(null), 5000);
-    } finally {
-      setProcesandoOCR(false);
-      setImagenFactura(null);
-    }
-  };
-
-  const confirmarClasificacionFactura = async (itemsClasificados) => {
-    setMostrarModalValidacion(false);
-    
-    const itemsInventario = itemsClasificados.filter(i => i.clasificacion === 'INVENTARIO');
-    const itemsGasto = itemsClasificados.filter(i => i.clasificacion === 'GASTO_ADMIN');
-    const itemsPersonal = itemsClasificados.filter(i => i.clasificacion === 'RETIRO_SOCIO');
-    
-    try {
-      // ✅ Guardar inventario
-      for (const item of itemsInventario) {
-        await actualizarInventarioAcumulado(item.nombre, item.cantidad, item.precioUnitario, db, usuarioActual.uid);
-      }
-      
-      // ✅ Guardar gastos
-      if (itemsGasto.length > 0) {
-        const totalGastos = itemsGasto.reduce((sum, i) => sum + (i.cantidad * i.precioUnitario), 0);
-        await addDoc(registrosCollection, {
-          concepto: 'Gastos operativos',
-          valor: totalGastos,
-          tipo: 'egreso',
-          categoria: 'GASTO_ADMIN',
-          fecha: serverTimestamp(),
-          userId: usuarioActual.uid,
-          items: itemsGasto
-        });
-      }
-      
-      // ✅ Guardar retiros personales
-      if (itemsPersonal.length > 0) {
-        const totalPersonal = itemsPersonal.reduce((sum, i) => sum + (i.cantidad * i.precioUnitario), 0);
-        await addDoc(registrosCollection, {
-          concepto: 'Retiro de socio',
-          valor: totalPersonal,
-          tipo: 'egreso',
-          categoria: 'RETIRO_SOCIO',
-          fecha: serverTimestamp(),
-          userId: usuarioActual.uid,
-          items: itemsPersonal
-        });
-        
-        setValidationMessage(`⚠️ Se registraron $${totalPersonal.toLocaleString()} como retiros personales.`);
-        setTimeout(() => setValidationMessage(null), 6000);
-      }
-      
-      // ✅ Mensaje de éxito
-      setValidationMessage(`✅ Factura procesada: ${itemsInventario.length} productos al inventario`);
-      setTimeout(() => setValidationMessage(null), 5000);
-      
     } catch (error) {
-      console.error('Error guardando factura:', error);
-      setError('Error al guardar la factura. Intenta de nuevo.');
-      setTimeout(() => setError(null), 5000);
+      console.error('Error guardando producto en catálogo:', error);
     }
   };
 
@@ -1941,200 +1722,165 @@ const guardarProductoEnCatalogo = async (nombreProducto, userId) => {
   // AUTENTICACIÓN: MONITOREO DE USUARIO
   // ============================================================
   useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      if (!user.emailVerified) {
-        await signOut(auth);
-        setErrorAuth('Por favor verifica tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada o spam.');
-        setUsuarioActual(null);
-        setCargandoAuth(false);
-        return;
-      }
-      
-      const userDoc = await getDocs(query(collection(db, 'usuarios'), where('uid', '==', user.uid)));
-      
-      if (!userDoc.empty) {
-        const userDocId = userDoc.docs[0].id;
-        const userData = userDoc.docs[0].data();
-        
-        if (userData.estado === 'pendiente_verificacion') {
-          await updateDoc(doc(db, 'usuarios', userDocId), {
-            estado: 'activo',
-            emailVerificado: true,
-            fechaVerificacion: serverTimestamp()
-          });
-          userData.estado = 'activo';
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        if (!user.emailVerified) {
+          await signOut(auth);
+          setErrorAuth('Por favor verifica tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada o spam.');
+          setUsuarioActual(null);
+          setCargandoAuth(false);
+          return;
         }
         
-        // ============================================================
-        // 🚀 MIGRACIÓN AUTOMÁTICA - Usuarios existentes
-        // ============================================================
-        const updates = {};
-        let necesitaUpdate = false;
+        const userDoc = await getDocs(query(collection(db, 'usuarios'), where('uid', '==', user.uid)));
         
-        // 1. Agregar fecha de vencimiento si no existe (solo para plan gratis)
-        if (!userData.fechaVencimiento && userData.plan === 'gratis') {
+        if (!userDoc.empty) {
+          const userDocId = userDoc.docs[0].id;
+          const userData = userDoc.docs[0].data();
+          
+          if (userData.estado === 'pendiente_verificacion') {
+            await updateDoc(doc(db, 'usuarios', userDocId), {
+              estado: 'activo',
+              emailVerificado: true,
+              fechaVerificacion: serverTimestamp()
+            });
+            userData.estado = 'activo';
+          }
+          
+          // ============================================================
+          // 🚀 MIGRACIÓN AUTOMÁTICA - Usuarios existentes
+          // ============================================================
+          const updates = {};
+          let necesitaUpdate = false;
+
+          // 1. Agregar fecha de vencimiento si no existe (solo para plan starter)
+          if (!userData.fechaVencimiento && userData.plan === 'starter') {
+            const fechaVencimiento = new Date();
+            fechaVencimiento.setDate(fechaVencimiento.getDate() + 15);
+            updates.fechaVencimiento = fechaVencimiento;
+            necesitaUpdate = true;
+            console.log('📅 Migrando: fecha de vencimiento agregada');
+          }
+
+          // 2. Agregar versión de datos
+          if (!userData.dataVersion) {
+            updates.dataVersion = 2;
+            necesitaUpdate = true;
+          }
+
+          // Aplicar migración si es necesario
+          if (necesitaUpdate) {
+            await updateDoc(doc(db, 'usuarios', userDocId), updates);
+            console.log('✅ Usuario migrado automáticamente a versión 2');
+            // Fusionar los cambios con userData para el estado actual
+            Object.assign(userData, updates);
+          }
+          // ============================================================
+
+          setUsuarioActual({
+            uid: user.uid,
+            email: user.email,
+            fechaVencimiento: userData.fechaVencimiento,
+            fechaInicio: userData.fechaInicio,
+            plan: userData.plan || 'starter',
+            whatsappNumber: userData.whatsappNumber || null,
+            dataVersion: userData.dataVersion || 2,
+            suscripcionActiva: userData.suscripcionActiva || false,
+            vigencia: userData.vigencia || 0,
+            reportesGenerados: userData.reportesGenerados || {},
+            ultimoReporte: userData.ultimoReporte || null,
+            ...userData
+          });
+
+          // ✅ EJECUTAR ALERTAS AUTOMÁTICAS AL INICIAR SESIÓN (USUARIO EXISTENTE)
+          if (user.email) {
+            programarAlertasDiarias(user.email).catch(console.error);
+          }
+
+        } else {
+          // Usuario nuevo: crear con todos los campos correctos (sin OCR)
           const fechaVencimiento = new Date();
           fechaVencimiento.setDate(fechaVencimiento.getDate() + 15);
-          updates.fechaVencimiento = fechaVencimiento;
-          necesitaUpdate = true;
-          console.log('📅 Migrando: fecha de vencimiento agregada');
+          
+          await addDoc(collection(db, 'usuarios'), {
+            uid: user.uid,
+            email: user.email,
+            nombre: user.email.split('@')[0],
+            plan: 'starter',
+            estado: 'activo',
+            emailVerificado: true,
+            fechaVencimiento: fechaVencimiento,
+            fechaInicio: new Date(),
+            fechaRegistro: serverTimestamp(),
+            dataVersion: 2,
+            suscripcionActiva: false,
+            vigencia: 0,
+            reportesGenerados: {},
+            ultimoReporte: null
+          });
+          
+          setUsuarioActual({
+            uid: user.uid,
+            email: user.email,
+            plan: 'starter',
+            estado: 'activo',
+            fechaVencimiento: fechaVencimiento,
+            dataVersion: 2,
+            suscripcionActiva: false,
+            vigencia: 0,
+            reportesGenerados: {},
+            ultimoReporte: null
+          });
+          
+          // ✅ EJECUTAR ALERTAS AUTOMÁTICAS AL INICIAR SESIÓN (USUARIO NUEVO)
+          if (user.email) {
+            programarAlertasDiarias(user.email).catch(console.error);
+          }
         }
-        
-        // 2. Agregar créditos OCR si no existen
-        if (userData.creditosOCR === undefined) {
-          const planCreditos = {
-            gratis: 3,
-            pro: 30,
-            business: 100,
-            elite: 500
-          };
-          updates.creditosOCR = planCreditos[userData.plan] || 3;
-          updates.creditosUsados = userData.creditosUsados || 0;
-          necesitaUpdate = true;
-          console.log('💰 Migrando: créditos OCR agregados');
-        }
-        
-        // 3. Agregar versión de datos
-        if (!userData.dataVersion) {
-          updates.dataVersion = 2;
-          necesitaUpdate = true;
-        }
-        
-        // Aplicar migración si es necesario
-        if (necesitaUpdate) {
-          await updateDoc(doc(db, 'usuarios', userDocId), updates);
-          console.log('✅ Usuario migrado automáticamente a versión 2');
-          // Fusionar los cambios con userData para el estado actual
-          Object.assign(userData, updates);
-        }
-        // ============================================================
-        
-        setUsuarioActual({
-          uid: user.uid,
-          email: user.email,
-          escaneosRealizados: userData.escaneosRealizados || 0,
-          mesEscaneos: userData.mesEscaneos || null,
-          creditosOCR: userData.creditosOCR || 0,
-          creditosUsados: userData.creditosUsados || 0,
-          fechaVencimiento: userData.fechaVencimiento,
-          fechaInicio: userData.fechaInicio,
-          plan: userData.plan || 'gratis',
-          whatsappNumber: userData.whatsappNumber || null,
-          dataVersion: userData.dataVersion || 2,
-          suscripcionActiva: userData.suscripcionActiva || false,
-          vigencia: userData.vigencia || 0,
-          ...userData
-        });
-        
-        // ✅ EJECUTAR ALERTAS AUTOMÁTICAS AL INICIAR SESIÓN (USUARIO EXISTENTE)
-        if (user.email) {
-          programarAlertasDiarias(user.email).catch(console.error);
-        }
-        
+        setMostrarLogin(false);
       } else {
-        // Usuario nuevo: crear con todos los campos correctos
-        const fechaVencimiento = new Date();
-        fechaVencimiento.setDate(fechaVencimiento.getDate() + 15);
-        
-        await addDoc(collection(db, 'usuarios'), {
-          uid: user.uid,
-          email: user.email,
-          nombre: user.email.split('@')[0],
-          plan: 'gratis',
-          estado: 'activo',
-          emailVerificado: true,
-          escaneosRealizados: 0,
-          mesEscaneos: null,
-          creditosOCR: 3,
-          creditosUsados: 0,
-          fechaVencimiento: fechaVencimiento,
-          fechaInicio: new Date(),
-          fechaRegistro: serverTimestamp(),
-          dataVersion: 2,
-          suscripcionActiva: false,
-          vigencia: 0
-        });
-        
-        setUsuarioActual({
-          uid: user.uid,
-          email: user.email,
-          plan: 'gratis',
-          estado: 'activo',
-          escaneosRealizados: 0,
-          mesEscaneos: null,
-          creditosOCR: 3,
-          creditosUsados: 0,
-          fechaVencimiento: fechaVencimiento,
-          dataVersion: 2,
-          suscripcionActiva: false,
-          vigencia: 0
-        });
-        
-        // ✅ EJECUTAR ALERTAS AUTOMÁTICAS AL INICIAR SESIÓN (USUARIO NUEVO)
-        if (user.email) {
-          programarAlertasDiarias(user.email).catch(console.error);
-        }
+        setUsuarioActual(null);
+        setMostrarLogin(true);
       }
-      setMostrarLogin(false);
-    } else {
-      setUsuarioActual(null);
-      setMostrarLogin(true);
-    }
-    setCargandoAuth(false);
-  });
-  
-  return () => unsubscribe();
-}, []);
+      setCargandoAuth(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   // ============================================================
-  // GEOLOCALIZACIÓN
+  // GEOLOCALIZACIÓN (OPTIMIZADA, UNIFICADA Y SIN TASA FIJA)
   // ============================================================
-  useEffect(() => {
   const detectarUbicacion = async () => {
     try {
       const respuesta = await fetch('https://ipapi.co/json/');
+      if (!respuesta.ok) throw new Error('Error API');
       const datos = await respuesta.json();
-      
-      if (datos.country_code !== 'CO') {
-        setMoneda({
-          simbolo: 'USD $',
-          codigo: 'USD',
-          tasa: 0.00025,
-          mostrarCOP: false
-        });
+      console.log('Pais:', datos.country_code);
+      if (datos.country_code && datos.country_code !== 'CO') {
+        // Quitamos la tasa fija. Solo dejamos el símbolo y el interruptor para USD
+        setMoneda({ simbolo: 'USD $', codigo: 'USD', mostrarCOP: false });
       } else {
-        setMoneda({
-          simbolo: '$',
-          codigo: 'COP',
-          tasa: 1,
-          mostrarCOP: true
-        });
+        setMoneda({ simbolo: '$', codigo: 'COP', mostrarCOP: true });
       }
     } catch (error) {
-      console.log("Error detectando ubicación, por defecto COP.");
-      setMoneda({
-        simbolo: '$',
-        codigo: 'COP',
-        tasa: 1,
-        mostrarCOP: true
-      });
+      setMoneda({ simbolo: '$', codigo: 'COP', mostrarCOP: true });
     }
   };
-  detectarUbicacion();
-}, []);
 
-// ✅ AGREGAR ESTE useEffect DEBAJO
-useEffect(() => {
-  const handleConfigUpdateEvent = (event) => {
-    if (event.detail?.gastosFijosMensuales) {
-      setGastosFijosMensuales(event.detail.gastosFijosMensuales);
-    }
-  };
-  
-  window.addEventListener('config-updated', handleConfigUpdateEvent);
-  return () => window.removeEventListener('config-updated', handleConfigUpdateEvent);
-}, []);
+  useEffect(() => {
+    detectarUbicacion();
+  }, [usuarioActual, idioma]);
+
+  useEffect(() => {
+    const handleConfigUpdateEvent = (event) => {
+      if (event.detail?.gastosFijosMensuales) {
+        setGastosFijosMensuales(event.detail.gastosFijosMensuales);
+      }
+    };
+    window.addEventListener('config-updated', handleConfigUpdateEvent);
+    return () => window.removeEventListener('config-updated', handleConfigUpdateEvent);
+  }, []);
 
   // ============================================================
   // DÍA 4: DETECCIÓN DE VALORES ATÍPICOS
@@ -2232,295 +1978,318 @@ useEffect(() => {
     }
   };
   
-// ============================================================
-// CARGAR DATOS - VERSIÓN SIN FILTRO DE FECHA (PARA PRUEBA)
-// ============================================================
-useEffect(() => {
-  if (!usuarioActual?.uid) {
-    setMovimientos([]);
-    setInventario([]);
-    setCuentasPorPagar([]);
-    setIsLoading(false);
-    return;
-  }
-
-  let isMounted = true;
-
-  const cargarDatos = async () => {
-  try {
-    console.log('🟢 Cargando datos para usuario:', usuarioActual.uid);
-    
-    // ✅ LIMITAR DÍAS DE HISTORIAL SEGÚN PLAN
-    const plan = usuarioActual?.plan || 'starter';
-    const hoy = new Date();
-    let fechaLimite;
-    
-    if (plan === 'starter') {
-      // Starter: últimos 30 días
-      fechaLimite = new Date();
-      fechaLimite.setDate(hoy.getDate() - 30);
-      console.log('📅 Starter: mostrando últimos 30 días');
-    } else if (plan === 'pro') {
-      // Pro: últimos 180 días (6 meses)
-      fechaLimite = new Date();
-      fechaLimite.setDate(hoy.getDate() - 180);
-      console.log('📅 Pro: mostrando últimos 180 días');
-    } else {
-      // Business y Elite: historial completo
-      fechaLimite = new Date(0); // 1 de enero de 1970
-      console.log('📅 Business/Elite: historial completo');
+  // ============================================================
+  // CARGAR DATOS - VERSIÓN SIN FILTRO DE FECHA (PARA PRUEBA)
+  // ============================================================
+  useEffect(() => {
+    if (!usuarioActual?.uid) {
+      setMovimientos([]);
+      setInventario([]);
+      setCuentasPorPagar([]);
+      setIsLoading(false);
+      return;
     }
-    
-    // ✅ REGISTROS con filtro de fecha
-    const registrosQuery = query(
-      collection(db, 'registros'),
-      where('userId', '==', usuarioActual.uid),
-      where('fecha', '>=', fechaLimite),
-      orderBy('fecha', 'desc')
-    );
-    
-    // ✅ COMPRAS con filtro de fecha
-    const comprasQuery = query(
-      collection(db, 'compras'),
-      where('userId', '==', usuarioActual.uid),
-      where('fecha', '>=', fechaLimite),
-      orderBy('fecha', 'desc')
-    );
-    
-    const [registrosSnapshot, comprasSnapshot] = await Promise.all([
-      getDocs(registrosQuery),
-      getDocs(comprasQuery)
-    ]);
-    
-    console.log('📦 Registros encontrados:', registrosSnapshot.docs.length);
-    console.log('📦 Compras encontradas:', comprasSnapshot.docs.length);
-    
-    let ventas = 0;
-    let gastos = 0;
-    const todosMovimientos = [];
-    
-    registrosSnapshot.docs.forEach(docSnap => {
-      const data = docSnap.data();
-      const valor = data.valor || 0;
-      const tipo = data.tipo || (valor >= 0 ? 'ingreso' : 'egreso');
-      
-      if (tipo === 'ingreso') {
-        ventas += valor;
-        console.log('✅ Venta encontrada:', data.concepto, valor);
-      } else {
-        gastos += valor;
+
+    let isMounted = true;
+
+    const cargarDatos = async () => {
+      try {
+        console.log('🟢 Cargando datos para usuario:', usuarioActual.uid);
+        
+        // ✅ LIMITAR DÍAS DE HISTORIAL SEGÚN PLAN
+        const plan = usuarioActual?.plan || 'starter';
+        const hoy = new Date();
+        let fechaLimite;
+        
+        if (plan === 'starter') {
+          // Starter: últimos 30 días
+          fechaLimite = new Date();
+          fechaLimite.setDate(hoy.getDate() - 30);
+          console.log('📅 Starter: mostrando últimos 30 días');
+        } else if (plan === 'pro') {
+          // Pro: últimos 180 días (6 meses)
+          fechaLimite = new Date();
+          fechaLimite.setDate(hoy.getDate() - 180);
+          console.log('📅 Pro: mostrando últimos 180 días');
+        } else {
+          // Business y Elite: historial completo
+          fechaLimite = new Date(0); // 1 de enero de 1970
+          console.log('📅 Business/Elite: historial completo');
+        }
+        
+        // ✅ REGISTROS con filtro de fecha
+        const registrosQuery = query(
+          collection(db, 'registros'),
+          where('userId', '==', usuarioActual.uid),
+          where('fecha', '>=', fechaLimite),
+          orderBy('fecha', 'desc')
+        );
+        
+        // ✅ COMPRAS con filtro de fecha
+        const comprasQuery = query(
+          collection(db, 'compras'),
+          where('userId', '==', usuarioActual.uid),
+          where('fecha', '>=', fechaLimite),
+          orderBy('fecha', 'desc')
+        );
+        
+        const [registrosSnapshot, comprasSnapshot] = await Promise.all([
+          getDocs(registrosQuery),
+          getDocs(comprasQuery)
+        ]);
+        
+        console.log('📦 Registros encontrados:', registrosSnapshot.docs.length);
+        console.log('📦 Compras encontradas:', comprasSnapshot.docs.length);
+        
+        let ventas = 0;
+        let gastos = 0;
+        const todosMovimientos = [];
+        
+        registrosSnapshot.docs.forEach(docSnap => {
+          const data = docSnap.data();
+          const valor = data.valor || 0;
+          const tipo = data.tipo || (valor >= 0 ? 'ingreso' : 'egreso');
+          
+          if (tipo === 'ingreso') {
+            ventas += valor;
+            console.log('✅ Venta encontrada:', data.concepto, valor);
+          } else {
+            gastos += valor;
+          }
+          
+          todosMovimientos.push({
+            id: docSnap.id,
+            texto: data.texto || data.concepto || 'Sin concepto',
+            concepto: data.concepto || data.texto || 'Sin concepto',
+            categoria: data.categoria || 'Transacción',
+            valor: valor,
+            tipo: tipo,
+            emoji: data.emoji || '💰',
+            recomendacion: data.recomendacion || '',
+            cantidad: data.cantidad || 1,
+            costoUnitario: data.costoUnitario || 0,
+            fecha: data.fecha?.toDate ? data.fecha.toDate() : new Date(),
+            rawFecha: data.fecha,
+            proveedor: data.proveedor || '',
+            numeroFactura: data.numeroFactura || '',
+            userId: data.userId,
+            origen: 'registro'
+          });
+        });
+        
+        comprasSnapshot.docs.forEach(docSnap => {
+          const data = docSnap.data();
+          const valor = data.valor || 0;
+          gastos += valor;
+          
+          todosMovimientos.push({
+            id: docSnap.id,
+            texto: data.concepto || 'Producción',
+            concepto: data.concepto || 'Producción',
+            categoria: 'PRODUCCION',
+            valor: valor,
+            tipo: 'egreso',
+            emoji: '🏭',
+            recomendacion: data.auditoria?.margenAuditado ? `Margen: ${data.auditoria.margenAuditado}%` : '',
+            cantidad: 1,
+            costoUnitario: valor,
+            fecha: data.fecha?.toDate ? data.fecha.toDate() : new Date(),
+            rawFecha: data.fecha,
+            proveedor: data.proveedor || '',
+            numeroFactura: data.numeroFactura || '',
+            userId: data.userId,
+            origen: 'compra'
+          });
+        });
+        
+        console.log('💰 Ventas totales:', ventas);
+        console.log('📉 Gastos totales:', gastos);
+        
+        todosMovimientos.sort((a, b) => b.fecha - a.fecha);
+        const ultimos10 = todosMovimientos.slice(0, 10);
+        
+if (isMounted) {
+  setMovimientos(ultimos10);
+  setVentasTotales(ventas);
+  setGastosTotales(gastos);
+  setUtilidadEstimada(ventas - gastos);
+  setMargen(ventas > 0 ? ((ventas - gastos) / ventas * 100).toFixed(1) : 0);
+  setSaldoCaja(ventas - gastos);
+  
+  // ✅ NUEVO: Calcular métricas para DashboardInsights (CON FALLBACKS)
+const tendencia = calcularTendenciaSemanal(todosMovimientos) || { 
+  valorActual: 0, 
+  valorAnterior: 0, 
+  porcentaje: 0, 
+  direccion: 'neutral' 
+};
+setTendenciaVentas(tendencia);
+
+const inactividad = calcularDiasInactividad(todosMovimientos) || 0;
+setDiasInactividad(inactividad);
+
+const estrella = calcularProductosEstrella(todosMovimientos) || [];
+setProductosEstrella(estrella);
+
+// ✅ CORREGIDO: calcularProductosHueso necesita inventario + transacciones
+const hueso = calcularProductosHueso(inventario, todosMovimientos) || [];
+setProductosHueso(hueso);
+
+const margenNetoCalculado = calcularMargenNeto(todosMovimientos) || 0;
+setMargenNeto(margenNetoCalculado);
+  
+  setIsLoading(false);
+  setError(null);
+}
+        
+      } catch (error) {
+        console.error('🔴 Error:', error);
+        if (isMounted) {
+          setError(error.message);
+          setIsLoading(false);
+        }
       }
-      
-      todosMovimientos.push({
-        id: docSnap.id,
-        texto: data.texto || data.concepto || 'Sin concepto',
-        concepto: data.concepto || data.texto || 'Sin concepto',
-        categoria: data.categoria || 'Transacción',
-        valor: valor,
-        tipo: tipo,
-        emoji: data.emoji || '💰',
-        recomendacion: data.recomendacion || '',
-        cantidad: data.cantidad || 1,
-        costoUnitario: data.costoUnitario || 0,
-        fecha: data.fecha?.toDate ? data.fecha.toDate() : new Date(),
-        rawFecha: data.fecha,
-        proveedor: data.proveedor || '',
-        numeroFactura: data.numeroFactura || '',
-        userId: data.userId,
-        origen: 'registro'
-      });
-    });
+    };
     
-    comprasSnapshot.docs.forEach(docSnap => {
-      const data = docSnap.data();
-      const valor = data.valor || 0;
-      gastos += valor;
-      
-      todosMovimientos.push({
-        id: docSnap.id,
-        texto: data.concepto || 'Producción',
-        concepto: data.concepto || 'Producción',
-        categoria: 'PRODUCCION',
-        valor: valor,
-        tipo: 'egreso',
-        emoji: '🏭',
-        recomendacion: data.auditoria?.margenAuditado ? `Margen: ${data.auditoria.margenAuditado}%` : '',
-        cantidad: 1,
-        costoUnitario: valor,
-        fecha: data.fecha?.toDate ? data.fecha.toDate() : new Date(),
-        rawFecha: data.fecha,
-        proveedor: data.proveedor || '',
-        numeroFactura: data.numeroFactura || '',
-        userId: data.userId,
-        origen: 'compra'
-      });
-    });
+    const cargarInventario = async () => {
+      try {
+        const qInventario = query(inventarioCollection, where('userId', '==', usuarioActual.uid));
+        const snapshot = await getDocs(qInventario);
+        const inventarioData = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+        if (isMounted) setInventario(inventarioData);
+      } catch (error) {
+        console.error('Error inventario:', error);
+      }
+    };
     
-    console.log('💰 Ventas totales:', ventas);
-    console.log('📉 Gastos totales:', gastos);
+    cargarDatos();
+    cargarInventario();
     
-    todosMovimientos.sort((a, b) => b.fecha - a.fecha);
-    const ultimos10 = todosMovimientos.slice(0, 10);
+    return () => {
+      isMounted = false;
+    };
     
-    if (isMounted) {
-      setMovimientos(ultimos10);
-      setVentasTotales(ventas);
-      setGastosTotales(gastos);
-      setUtilidadEstimada(ventas - gastos);
-      setMargen(ventas > 0 ? ((ventas - gastos) / ventas * 100).toFixed(1) : 0);
-      setSaldoCaja(ventas - gastos);
-      setIsLoading(false);
-      setError(null);
-    }
-    
-  } catch (error) {
-    console.error('🔴 Error:', error);
-    if (isMounted) {
-      setError(error.message);
-      setIsLoading(false);
-    }
-  }
-};
+  }, [usuarioActual?.uid]);
   
-  const cargarInventario = async () => {
-    try {
-      const qInventario = query(inventarioCollection, where('userId', '==', usuarioActual.uid));
-      const snapshot = await getDocs(qInventario);
-      const inventarioData = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-      if (isMounted) setInventario(inventarioData);
-    } catch (error) {
-      console.error('Error inventario:', error);
-    }
-  };
-  
-  cargarDatos();
-  cargarInventario();
-  
-  return () => {
-    isMounted = false;
-  };
-  
-}, [usuarioActual?.uid]);
-  
- // ============================================================
-// FUNCIONES DE AUTENTICACIÓN (SIEMPRE STARTER AL REGISTRARSE)
-// ============================================================
-const handleRegistro = async (e) => {
-  e.preventDefault();
-  setErrorAuth('');
-  
-  if (!aceptaTerminos) {
-    setErrorAuth('Debes aceptar los Términos y Condiciones para continuar.');
-    return;
-  }
-  
-  if (passwordLogin !== confirmPassword) {
-    setErrorAuth(t.passwordsDontMatch);
-    return;
-  }
-  
-  // ✅ FORZAR PLAN STARTER (15 días gratis)
-  const fechaVencimiento = new Date();
-  fechaVencimiento.setDate(fechaVencimiento.getDate() + 15);
-  
-  try {
-    // 1. Crear usuario en Authentication
-    const userCredential = await createUserWithEmailAndPassword(auth, emailLogin, passwordLogin);
-    const user = userCredential.user;
+  // ============================================================
+  // FUNCIONES DE AUTENTICACIÓN (SIEMPRE STARTER AL REGISTRARSE)
+  // ============================================================
+  const handleRegistro = async (e) => {
+    e.preventDefault();
+    setErrorAuth('');
     
-    // 2. Enviar correo de verificación
-    await sendEmailVerification(user);
-    
-    // 3. Refrescar token
-    await user.getIdToken(true);
-    
-    // 4. Crear documento en Firestore (SIEMPRE COMO STARTER)
-    await setDoc(doc(db, 'usuarios', user.uid), {
-      uid: user.uid,
-      email: user.email,
-      nombre: nombreRegistro || user.email.split('@')[0],
-      plan: 'starter',  // ✅ SIEMPRE STARTER
-      modalidad: null,
-      fechaVencimiento: fechaVencimiento,
-      fechaInicio: new Date(),
-      estado: 'activo',
-      emailVerificado: false,
-      fechaRegistro: new Date(),
-      terminosAceptados: true,
-      terminosAceptadosFecha: new Date(),
-      terminosAceptadosIP: 'client-side',
-      suscripcionActiva: false,
-      vigencia: 0,
-      deudaConDueño: 0,
-      aportesPersonales: 0,
-      saldoCaja: 0,
-      reportesGenerados: {},
-      ultimoReporte: null
-    });
-    
-    setValidationMessage(`📧 Se ha enviado un correo de verificación a ${user.email}. Revisa tu bandeja de entrada o spam.`);
-    setEmailLogin('');
-    setPasswordLogin('');
-    setConfirmPassword('');
-    setNombreRegistro('');
-    setAceptaTerminos(false);
-    setEsRegistro(false);
-    setTimeout(() => setValidationMessage(null), 10000);
-    
-  } catch (err) {
-    console.error('Error en registro:', err);
-    
-    if (err.code === 'auth/email-already-in-use') {
-      setErrorAuth('❌ Este correo electrónico ya está registrado. Por favor, inicia sesión o usa otro correo.');
-    } else if (err.code === 'auth/weak-password') {
-      setErrorAuth('❌ La contraseña es muy débil. Usa al menos 6 caracteres.');
-    } else if (err.code === 'auth/invalid-email') {
-      setErrorAuth('❌ El correo electrónico no es válido.');
-    } else if (err.message && err.message.includes('permissions')) {
-      setErrorAuth('⚠️ Error de permisos. Por favor, intenta de nuevo en unos minutos.');
-    } else {
-      setErrorAuth(`❌ Error: ${err.message}`);
-    }
-  }
-};
-
-  const handleLogin = async (e) => {
-  e.preventDefault();
-  setErrorAuth('');
-  
-  try {
-    const userCredential = await signInWithEmailAndPassword(auth, emailLogin, passwordLogin);
-    const user = userCredential.user;
-    
-    if (!user.emailVerified) {
-      await signOut(auth);
-      setErrorAuth('❌ Tu correo electrónico no ha sido verificado. Revisa tu bandeja de entrada o spam.');
+    if (!aceptaTerminos) {
+      setErrorAuth('Debes aceptar los Términos y Condiciones para continuar.');
       return;
     }
     
-    setMostrarLogin(false);
-    setEmailLogin('');
-    setPasswordLogin('');
-    
-  } catch (err) {
-    console.error('Error en login:', err);
-    
-    // ✅ Mensajes de error AMIGABLES
-    if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
-      setErrorAuth('❌ Contraseña incorrecta. Por favor, inténtalo de nuevo.');
-    } else if (err.code === 'auth/user-not-found') {
-      setErrorAuth('❌ No existe una cuenta con este correo electrónico.');
-    } else if (err.code === 'auth/too-many-requests') {
-      setErrorAuth('❌ Demasiados intentos fallidos. Intenta más tarde.');
-    } else if (err.code === 'auth/invalid-email') {
-      setErrorAuth('❌ El correo electrónico no es válido.');
-    } else if (err.code === 'auth/user-disabled') {
-      setErrorAuth('❌ Esta cuenta ha sido deshabilitada. Contacta a soporte.');
-    } else {
-      setErrorAuth(`❌ Error al iniciar sesión: ${err.message}`);
+    if (passwordLogin !== confirmPassword) {
+      setErrorAuth(t.passwordsDontMatch);
+      return;
     }
-  }
-};
+    
+    // ✅ FORZAR PLAN STARTER (15 días gratis)
+    const fechaVencimiento = new Date();
+    fechaVencimiento.setDate(fechaVencimiento.getDate() + 15);
+    
+    try {
+      // 1. Crear usuario en Authentication
+      const userCredential = await createUserWithEmailAndPassword(auth, emailLogin, passwordLogin);
+      const user = userCredential.user;
+      
+      // 2. Enviar correo de verificación
+      await sendEmailVerification(user);
+      
+      // 3. Refrescar token
+      await user.getIdToken(true);
+      
+      // 4. Crear documento en Firestore (SIEMPRE COMO STARTER)
+      await setDoc(doc(db, 'usuarios', user.uid), {
+        uid: user.uid,
+        email: user.email,
+        nombre: nombreRegistro || user.email.split('@')[0],
+        plan: 'starter',  
+        modalidad: null,
+        fechaVencimiento: fechaVencimiento,
+        fechaInicio: new Date(),
+        estado: 'activo',
+        emailVerificado: false,
+        fechaRegistro: new Date(),
+        terminosAceptados: true,
+        terminosAceptadosFecha: new Date(),
+        terminosAceptadosIP: 'client-side',
+        suscripcionActiva: false,
+        vigencia: 0,
+        deudaConDueño: 0,
+        aportesPersonales: 0,
+        saldoCaja: 0,
+        reportesGenerados: {},
+        ultimoReporte: null
+      });
+      
+      setValidationMessage(`📧 Se ha enviado un correo de verificación a ${user.email}. Revisa tu bandeja de entrada o spam.`);
+      setEmailLogin('');
+      setPasswordLogin('');
+      setConfirmPassword('');
+      setNombreRegistro('');
+      setAceptaTerminos(false);
+      setEsRegistro(false);
+      setTimeout(() => setValidationMessage(null), 10000);
+      
+    } catch (err) {
+      console.error('Error en registro:', err);
+      
+      if (err.code === 'auth/email-already-in-use') {
+        setErrorAuth('❌ Este correo electrónico ya está registrado. Por favor, inicia sesión o usa otro correo.');
+      } else if (err.code === 'auth/weak-password') {
+        setErrorAuth('❌ La contraseña es muy débil. Usa al menos 6 caracteres.');
+      } else if (err.code === 'auth/invalid-email') {
+        setErrorAuth('❌ El correo electrónico no es válido.');
+      } else if (err.message && err.message.includes('permissions')) {
+        setErrorAuth('⚠️ Error de permisos. Por favor, intenta de nuevo en unos minutos.');
+      } else {
+        setErrorAuth(`❌ Error: ${err.message}`);
+      }
+    }
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setErrorAuth('');
+    
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, emailLogin, passwordLogin);
+      const user = userCredential.user;
+      
+      if (!user.emailVerified) {
+        await signOut(auth);
+        setErrorAuth('❌ Tu correo electrónico no ha sido verificado. Revisa tu bandeja de entrada o spam.');
+        return;
+      }
+      
+      setMostrarLogin(false);
+      setEmailLogin('');
+      setPasswordLogin('');
+      
+    } catch (err) {
+      console.error('Error en login:', err);
+      
+      // ✅ Mensajes de error AMIGABLES
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
+        setErrorAuth('❌ Contraseña incorrecta. Por favor, inténtalo de nuevo.');
+      } else if (err.code === 'auth/user-not-found') {
+        setErrorAuth('❌ No existe una cuenta con este correo electrónico.');
+      } else if (err.code === 'auth/too-many-requests') {
+        setErrorAuth('❌ Demasiados intentos fallidos. Intenta más tarde.');
+      } else if (err.code === 'auth/invalid-email') {
+        setErrorAuth('❌ El correo electrónico no es válido.');
+      } else if (err.code === 'auth/user-disabled') {
+        setErrorAuth('❌ Esta cuenta ha sido deshabilitada. Contacta a soporte.');
+      } else {
+        setErrorAuth(`❌ Error al iniciar sesión: ${err.message}`);
+      }
+    }
+  };
 
   const reenviarVerificacion = async () => {
     if (!emailLogin) {
@@ -2565,13 +2334,13 @@ const handleRegistro = async (e) => {
     }
   };
 
-    // Fallback para componentes antiguos
-const generarReportePDF = (esCierreMensual = false) => {
-  console.warn('generarReportePDF está obsoleto. Usando selector de reportes.');
-  setModalReporteAbierto(true);
-};
+  // Fallback para componentes antiguos
+  const generarReportePDF = (esCierreMensual = false) => {
+    console.warn('generarReportePDF está obsoleto. Usando selector de reportes.');
+    setModalReporteAbierto(true);
+  };
 
-  // ============================================================
+    // ============================================================
   // CIERRE MENSUAL AUTOMÁTICO
   // ============================================================
   useEffect(() => {
@@ -2600,55 +2369,78 @@ const generarReportePDF = (esCierreMensual = false) => {
   // ============================================================
   // EFECTO PARA ACTUALIZAR VALORES ATÍPICOS
   // ============================================================
-useEffect(() => {
-  if (movimientos.length > 0 && usuarioActual?.uid) {
-    const atipicos = detectarValoresAtipicos();
-    setValoresAtipicos(atipicos);
-    
-    const saldoValidacion = validarSaldoContable();
-    setInconsistenciaSaldo(saldoValidacion);
-    
-    if (puedeAccederAFuncion('puedeVerLogs')) {
-      cargarLogsEliminaciones();
+  useEffect(() => {
+    if (movimientos.length > 0 && usuarioActual?.uid) {
+      const atipicos = detectarValoresAtipicos();
+      setValoresAtipicos(atipicos);
+      
+      const saldoValidacion = validarSaldoContable();
+      setInconsistenciaSaldo(saldoValidacion);
+      
+      if (puedeAccederAFuncion('puedeVerLogs')) {
+        cargarLogsEliminaciones();
+      }
     }
-  }
-}, [movimientos, usuarioActual]); // ✅ SOLO LAS QUE REALMENTE CAMBIAN
+  }, [movimientos, usuarioActual]);
+
+// Cargar gastos fijos directamente desde Firestore
+useEffect(() => {
+  if (!usuarioActual?.uid) return;
+  
+  const cargarGastosFijos = async () => {
+    try {
+      const configRef = doc(db, 'configuracion_auditoria', usuarioActual.uid);
+      const configSnap = await getDoc(configRef);
+      
+      if (configSnap.exists()) {
+        const data = configSnap.data();
+        if (data.gastosFijosMensuales) {
+          setGastosFijosMensuales(data.gastosFijosMensuales);
+        }
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  };
+  
+  cargarGastosFijos();
+}, [usuarioActual?.uid]);
 
   // ============================================================
   // MÓDULO DE PRODUCCIÓN
   // ============================================================
   const calcularProduccion = useCallback(() => {
-  setCalculandoProduccion(true);
-  try {
-    const materiales = parseFloat(produccion.materiales) || 0;
-    const horas = parseFloat(produccion.horas) || 0;
-    const valorHora = parseFloat(produccion.valorHora) || 0;
-    const transporte = parseFloat(produccion.transporte) || 0;
-    const precioVenta = produccion.precioVenta ? parseFloat(produccion.precioVenta) : 0;
-    
-    const costoManoObra = horas * valorHora;
-    const costoTotal = materiales + costoManoObra + transporte;
-    const margenUnitario = precioVenta - costoTotal;
-    const margenPorcentaje = costoTotal > 0 ? (margenUnitario / costoTotal) * 100 : 0;
-    const margenPorHora = horas > 0 ? margenUnitario / horas : 0;
-    
-    setCosteoResultado({
-      costoUnitario: costoTotal,
-      costoMateriales: materiales,
-      costoManoObra: costoManoObra,
-      costoTransporte: transporte,
-      margenUnitario: margenUnitario,
-      margenPorcentaje: margenPorcentaje,
-      margenPorHora: margenPorHora
-    });
-    
-  } catch (err) {
-    console.error('Error en cálculo de producción:', err);
-    setError('Error al calcular producción.');
-  } finally {
-    setCalculandoProduccion(false);
-  }
-}, [produccion]);
+    setCalculandoProduccion(true);
+    try {
+      const materiales = parseFloat(produccion.materiales) || 0;
+      const horas = parseFloat(produccion.horas) || 0;
+      const valorHora = parseFloat(produccion.valorHora) || 0;
+      const transporte = parseFloat(produccion.transporte) || 0;
+      const precioVenta = produccion.precioVenta ? parseFloat(produccion.precioVenta) : 0;
+      
+      const costoManoObra = horas * valorHora;
+      const costoTotal = materiales + costoManoObra + transporte;
+      const margenUnitario = precioVenta - costoTotal;
+      const margenPorcentaje = costoTotal > 0 ? (margenUnitario / costoTotal) * 100 : 0;
+      const margenPorHora = horas > 0 ? margenUnitario / horas : 0;
+      
+      setCosteoResultado({
+        costoUnitario: costoTotal,
+        costoMateriales: materiales,
+        costoManoObra: costoManoObra,
+        costoTransporte: transporte,
+        margenUnitario: margenUnitario,
+        margenPorcentaje: margenPorcentaje,
+        margenPorHora: margenPorHora
+      });
+      
+    } catch (err) {
+      console.error('Error en cálculo de producción:', err);
+      setError('Error al calcular producción.');
+    } finally {
+      setCalculandoProduccion(false);
+    }
+  }, [produccion]);
   
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -2665,128 +2457,128 @@ useEffect(() => {
     return costeoResultado.costoUnitario <= precioVenta;
   }, [costeoResultado, produccion.precioVenta]);
 
- // ============================================================
-// IMPORTAR INVENTARIO DESDE CSV
-// ============================================================
-const importarInventarioDesdeCSV = async (fileContent) => {
-  if (!usuarioActual?.uid) {
-    setError('Debes iniciar sesión para importar inventario');
-    return false;
-  }
-
-  try {
-    const lines = fileContent.split(/\r?\n/);
-    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-    
-    const requiredColumns = ['producto', 'cantidad', 'costoUnitario'];
-    const missingColumns = requiredColumns.filter(col => !headers.includes(col));
-    
-    if (missingColumns.length > 0) {
-      setError(`❌ El CSV debe tener: ${missingColumns.join(', ')}`);
+  // ============================================================
+  // IMPORTAR INVENTARIO DESDE CSV
+  // ============================================================
+  const importarInventarioDesdeCSV = async (fileContent) => {
+    if (!usuarioActual?.uid) {
+      setError('Debes iniciar sesión para importar inventario');
       return false;
     }
-    
-    let importados = 0;
-    let errores = 0;
-    const inventarioRef = collection(db, 'inventario');
-    
-    for (let i = 1; i < lines.length; i++) {
-      if (!lines[i].trim()) continue;
+
+    try {
+      const lines = fileContent.split(/\r?\n/);
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
       
-      const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-      const productoData = {};
-      headers.forEach((header, idx) => { productoData[header] = values[idx] || ''; });
+      const requiredColumns = ['producto', 'cantidad', 'costoUnitario'];
+      const missingColumns = requiredColumns.filter(col => !headers.includes(col));
       
-      const cantidad = parseFloat(productoData.cantidad);
-      const costoUnitario = parseFloat(productoData.costoUnitario);
-      
-      if (!productoData.producto || isNaN(cantidad) || isNaN(costoUnitario)) {
-        errores++;
-        continue;
+      if (missingColumns.length > 0) {
+        setError(`❌ El CSV debe tener: ${missingColumns.join(', ')}`);
+        return false;
       }
       
-      // Verificar si el producto ya existe
-      const q = query(inventarioRef, 
-        where('producto', '==', productoData.producto), 
-        where('userId', '==', usuarioActual.uid)
-      );
-      const snapshot = await getDocs(q);
+      let importados = 0;
+      let errores = 0;
+      const inventarioRef = collection(db, 'inventario');
       
-      if (snapshot.empty) {
-        // Producto nuevo
-        await addDoc(inventarioRef, {
-          producto: productoData.producto,
-          cantidad: cantidad,
-          costoUnitario: costoUnitario,
-          costoTotal: cantidad * costoUnitario,
-          precioVentaReferencia: productoData.precioVenta ? parseFloat(productoData.precioVenta) : null,
-          userId: usuarioActual.uid,
-          fechaIngreso: new Date().toISOString(),
-          origen: 'importacion_csv'
-        });
-        importados++;
-      } else {
-        // Producto existente - actualizar
-        const docRef = snapshot.docs[0].ref;
-        const actual = snapshot.docs[0].data();
-        const nuevaCantidad = (actual.cantidad || 0) + cantidad;
-        const nuevoCostoTotal = ((actual.cantidad || 0) * (actual.costoUnitario || 0)) + (cantidad * costoUnitario);
-        const nuevoCostoUnitario = nuevoCostoTotal / nuevaCantidad;
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
         
-        await updateDoc(docRef, {
-          cantidad: nuevaCantidad,
-          costoUnitario: nuevoCostoUnitario,
-          costoTotal: nuevoCostoTotal,
-          ultimaActualizacion: new Date().toISOString()
-        });
-        importados++;
+        const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+        const productoData = {};
+        headers.forEach((header, idx) => { productoData[header] = values[idx] || ''; });
+        
+        const cantidad = parseFloat(productoData.cantidad);
+        const costoUnitario = parseFloat(productoData.costoUnitario);
+        
+        if (!productoData.producto || isNaN(cantidad) || isNaN(costoUnitario)) {
+          errores++;
+          continue;
+        }
+        
+        // Verificar si el producto ya existe
+        const q = query(inventarioRef, 
+          where('producto', '==', productoData.producto), 
+          where('userId', '==', usuarioActual.uid)
+        );
+        const snapshot = await getDocs(q);
+        
+        if (snapshot.empty) {
+          // Producto nuevo
+          await addDoc(inventarioRef, {
+            producto: productoData.producto,
+            cantidad: cantidad,
+            costoUnitario: costoUnitario,
+            costoTotal: cantidad * costoUnitario,
+            precioVentaReferencia: productoData.precioVenta ? parseFloat(productoData.precioVenta) : null,
+            userId: usuarioActual.uid,
+            fechaIngreso: new Date().toISOString(),
+            origen: 'importacion_csv'
+          });
+          importados++;
+        } else {
+          // Producto existente - actualizar
+          const docRef = snapshot.docs[0].ref;
+          const actual = snapshot.docs[0].data();
+          const nuevaCantidad = (actual.cantidad || 0) + cantidad;
+          const nuevoCostoTotal = ((actual.cantidad || 0) * (actual.costoUnitario || 0)) + (cantidad * costoUnitario);
+          const nuevoCostoUnitario = nuevoCostoTotal / nuevaCantidad;
+          
+          await updateDoc(docRef, {
+            cantidad: nuevaCantidad,
+            costoUnitario: nuevoCostoUnitario,
+            costoTotal: nuevoCostoTotal,
+            ultimaActualizacion: new Date().toISOString()
+          });
+          importados++;
+        }
       }
+      
+      setValidationMessage(`✅ Importados: ${importados} productos, ${errores} errores`);
+      setTimeout(() => setValidationMessage(null), 5000);
+      setTimeout(() => window.location.reload(), 1500);
+      return true;
+      
+    } catch (error) {
+      console.error('Error importando CSV:', error);
+      setError(`❌ Error: ${error.message}`);
+      return false;
+    }
+  };
+
+  // ============================================================
+  // MANEJO DE ARCHIVOS (SOLO CSV)
+  // ============================================================
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !usuarioActual?.uid) {
+      setError('Debes iniciar sesión');
+      return;
     }
     
-    setValidationMessage(`✅ Importados: ${importados} productos, ${errores} errores`);
-    setTimeout(() => setValidationMessage(null), 5000);
-    setTimeout(() => window.location.reload(), 1500);
-    return true;
+    // ✅ Solo aceptar archivos CSV
+    if (!file.type.includes('csv') && !file.name.endsWith('.csv')) {
+      setError('❌ Solo se aceptan archivos CSV para importar inventario');
+      setSubiendoArchivo(false);
+      e.target.value = '';
+      return;
+    }
     
-  } catch (error) {
-    console.error('Error importando CSV:', error);
-    setError(`❌ Error: ${error.message}`);
-    return false;
-  }
-};
-
-// ============================================================
-// MANEJO DE ARCHIVOS (SOLO CSV)
-// ============================================================
-const handleFileUpload = async (e) => {
-  const file = e.target.files?.[0];
-  if (!file || !usuarioActual?.uid) {
-    setError('Debes iniciar sesión');
-    return;
-  }
-  
-  // ✅ Solo aceptar archivos CSV
-  if (!file.type.includes('csv') && !file.name.endsWith('.csv')) {
-    setError('❌ Solo se aceptan archivos CSV para importar inventario');
-    setSubiendoArchivo(false);
-    e.target.value = '';
-    return;
-  }
-  
-  setSubiendoArchivo(true);
-  setError(null);
-  
-  try {
-    const text = await file.text();
-    await importarInventarioDesdeCSV(text);
-  } catch (error) {
-    console.error('Error:', error);
-    setError(`Error: ${error.message}`);
-  } finally {
-    setSubiendoArchivo(false);
-    e.target.value = '';
-  }
-};
+    setSubiendoArchivo(true);
+    setError(null);
+    
+    try {
+      const text = await file.text();
+      await importarInventarioDesdeCSV(text);
+    } catch (error) {
+      console.error('Error:', error);
+      setError(`Error: ${error.message}`);
+    } finally {
+      setSubiendoArchivo(false);
+      e.target.value = '';
+    }
+  };
 
   // ============================================================
   // MANEJAR ENVÍO DEL INPUT MÁGICO
@@ -2884,7 +2676,7 @@ const handleFileUpload = async (e) => {
     }
   };
 
-    // ============================================================
+  // ============================================================
   // MODAL DE FECHA DE VENCIMIENTO
   // ============================================================
   const ModalFechaVencimiento = ({ isOpen, onClose, onGuardar, onSaltar, producto }) => {
@@ -2938,149 +2730,149 @@ const handleFileUpload = async (e) => {
   // ANÁLISIS DE SALUD FINANCIERA
   // ============================================================
   const analisisSalud = useMemo(() => {
-  if (movimientos.length === 0) return null;
-  const movimientosFormateados = movimientos.map(m => ({
-    ...m,
-    tipo: m.tipo === 'ingreso' ? 'INGRESO' : 'EGRESO',
-    valor: m.valor || 0
-  }));
-  return analizarSaludFinanciera(movimientosFormateados, inventario, {}, idioma);
-}, [movimientos, inventario, idioma]);
+    if (movimientos.length === 0) return null;
+    const movimientosFormateados = movimientos.map(m => ({
+      ...m,
+      tipo: m.tipo === 'ingreso' ? 'INGRESO' : 'EGRESO',
+      valor: m.valor || 0
+    }));
+    return analizarSaludFinanciera(movimientosFormateados, inventario, {}, idioma);
+  }, [movimientos, inventario, idioma]);
 
-// ============================================================
-// KPIs - Los valores vienen de los estados del useEffect
-// ============================================================
-// NOTA: ventasTotales, gastosTotales, utilidadEstimada, margen, saldoCaja
-// se actualizan automáticamente en el useEffect que carga los datos.
+  // ============================================================
+  // KPIs - Los valores vienen de los estados del useEffect
+  // ============================================================
+  // NOTA: ventasTotales, gastosTotales, utilidadEstimada, margen, saldoCaja
+  // se actualizan automáticamente en el useEffect que carga los datos.
 
-// ✅ NUEVAS MÉTRICAS PARA EL GRÁFICO (usando los estados, no variables locales)
-const comprasTotales = movimientos
-  .filter(m => m.tipo === 'egreso' && m.categoria === 'INVENTARIO')
-  .reduce((sum, m) => sum + m.valor, 0);
-  
-const capitalInyectado = usuarioActual?.aportesPersonales || 0;
+  // ✅ NUEVAS MÉTRICAS PARA EL GRÁFICO (usando los estados, no variables locales)
+  const comprasTotales = movimientos
+    .filter(m => m.tipo === 'egreso' && m.categoria === 'INVENTARIO')
+    .reduce((sum, m) => sum + m.valor, 0);
+    
+  const capitalInyectado = usuarioActual?.aportesPersonales || 0;
 
-const datosGrafico = [
-  { nombre: 'Ventas', valor: ventasTotales, color: '#10b981' },
-  { nombre: 'Gastos', valor: gastosTotales, color: '#ef4444' },
-  { nombre: 'Compras', valor: comprasTotales, color: '#f59e0b' },
-  { nombre: 'Capital', valor: capitalInyectado, color: '#8b5cf6' },
-  { nombre: 'Utilidad', valor: utilidadEstimada, color: utilidadEstimada >= 0 ? '#06b6d4' : '#f97316' }
-];
+  const datosGrafico = [
+    { nombre: 'Ventas', valor: ventasTotales, color: '#10b981' },
+    { nombre: 'Gastos', valor: gastosTotales, color: '#ef4444' },
+    { nombre: 'Compras', valor: comprasTotales, color: '#f59e0b' },
+    { nombre: 'Capital', valor: capitalInyectado, color: '#8b5cf6' },
+    { nombre: 'Utilidad', valor: utilidadEstimada, color: utilidadEstimada >= 0 ? '#06b6d4' : '#f97316' }
+  ];
 
-// ✅ RESUMEN FINANCIERO PARA EL SUPPORTBOT
-const resumenFinanciero = {
-  ventas: ventasTotales,
-  gastos: gastosTotales,
-  pauta: gastosTotales * 0.15,
-  devoluciones: 0,
-  cuentasPorCobrar: cuentasPorCobrar?.reduce((sum, c) => sum + (c.valor || 0), 0) || 0,
-  movimientos: movimientos,
-  inventario: inventario,
-  capitalInyectado: capitalInyectado
-};
+  // ✅ RESUMEN FINANCIERO PARA EL SUPPORTBOT
+  const resumenFinanciero = {
+    ventas: ventasTotales,
+    gastos: gastosTotales,
+    pauta: gastosTotales * 0.15,
+    devoluciones: 0,
+    cuentasPorCobrar: cuentasPorCobrar?.reduce((sum, c) => sum + (c.valor || 0), 0) || 0,
+    movimientos: movimientos,
+    inventario: inventario,
+    capitalInyectado: capitalInyectado
+  };
 
-// ============================================================
-// COMPARACIÓN MES A MES
-// ============================================================
-const calcularVariacionMensual = useCallback(() => {
-  if (!puedeAccederAFuncion('puedeVerComparacionMensual')) {
+  // ============================================================
+  // COMPARACIÓN MES A MES
+  // ============================================================
+  const calcularVariacionMensual = useCallback(() => {
+    if (!puedeAccederAFuncion('puedeVerComparacionMensual')) {
+      return {
+        ventas: { actual: 0, anterior: 0, variacion: 0 },
+        gastos: { actual: 0, anterior: 0, variacion: 0 },
+        utilidad: { actual: 0, anterior: 0, variacion: 0 }
+      };
+    }
+    
+    const hoy = new Date();
+    const primerDiaMesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const primerDiaMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    const ultimoDiaMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+    const fechaLimite = obtenerFechaLimiteHistorial();
+    
+    const mesActual = movimientos.filter(m => {
+      if (!m.fecha || m.userId !== usuarioActual?.uid) return false;
+      const fechaMov = new Date(m.fecha);
+      return fechaMov >= primerDiaMesActual && fechaMov <= hoy && fechaMov >= fechaLimite;
+    });
+    
+    const mesAnterior = movimientos.filter(m => {
+      if (!m.fecha || m.userId !== usuarioActual?.uid) return false;
+      const fechaMov = new Date(m.fecha);
+      return fechaMov >= primerDiaMesAnterior && fechaMov <= ultimoDiaMesAnterior && fechaMov >= fechaLimite;
+    });
+    
+    const ventasActual = mesActual.filter(m => m.tipo === 'ingreso').reduce((sum, m) => sum + m.valor, 0);
+    const gastosActual = mesActual.filter(m => m.tipo === 'egreso').reduce((sum, m) => sum + m.valor, 0);
+    const utilidadActual = ventasActual - gastosActual;
+    
+    const ventasAnterior = mesAnterior.filter(m => m.tipo === 'ingreso').reduce((sum, m) => sum + m.valor, 0);
+    const gastosAnterior = mesAnterior.filter(m => m.tipo === 'egreso').reduce((sum, m) => sum + m.valor, 0);
+    const utilidadAnterior = ventasAnterior - gastosAnterior;
+    
+    const variacionVentas = ventasAnterior > 0 ? ((ventasActual - ventasAnterior) / ventasAnterior) * 100 : 0;
+    const variacionGastos = gastosAnterior > 0 ? ((gastosActual - gastosAnterior) / gastosAnterior) * 100 : 0;
+    const variacionUtilidad = utilidadAnterior > 0 ? ((utilidadActual - utilidadAnterior) / utilidadAnterior) * 100 : 0;
+    
     return {
-      ventas: { actual: 0, anterior: 0, variacion: 0 },
-      gastos: { actual: 0, anterior: 0, variacion: 0 },
-      utilidad: { actual: 0, anterior: 0, variacion: 0 }
+      ventas: { actual: ventasActual, anterior: ventasAnterior, variacion: variacionVentas },
+      gastos: { actual: gastosActual, anterior: gastosAnterior, variacion: variacionGastos },
+      utilidad: { actual: utilidadActual, anterior: utilidadAnterior, variacion: variacionUtilidad }
     };
-  }
-  
-  const hoy = new Date();
-  const primerDiaMesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-  const primerDiaMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-  const ultimoDiaMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
-  const fechaLimite = obtenerFechaLimiteHistorial();
-  
-  const mesActual = movimientos.filter(m => {
-    if (!m.fecha || m.userId !== usuarioActual?.uid) return false;
-    const fechaMov = new Date(m.fecha);
-    return fechaMov >= primerDiaMesActual && fechaMov <= hoy && fechaMov >= fechaLimite;
-  });
-  
-  const mesAnterior = movimientos.filter(m => {
-    if (!m.fecha || m.userId !== usuarioActual?.uid) return false;
-    const fechaMov = new Date(m.fecha);
-    return fechaMov >= primerDiaMesAnterior && fechaMov <= ultimoDiaMesAnterior && fechaMov >= fechaLimite;
-  });
-  
-  const ventasActual = mesActual.filter(m => m.tipo === 'ingreso').reduce((sum, m) => sum + m.valor, 0);
-  const gastosActual = mesActual.filter(m => m.tipo === 'egreso').reduce((sum, m) => sum + m.valor, 0);
-  const utilidadActual = ventasActual - gastosActual;
-  
-  const ventasAnterior = mesAnterior.filter(m => m.tipo === 'ingreso').reduce((sum, m) => sum + m.valor, 0);
-  const gastosAnterior = mesAnterior.filter(m => m.tipo === 'egreso').reduce((sum, m) => sum + m.valor, 0);
-  const utilidadAnterior = ventasAnterior - gastosAnterior;
-  
-  const variacionVentas = ventasAnterior > 0 ? ((ventasActual - ventasAnterior) / ventasAnterior) * 100 : 0;
-  const variacionGastos = gastosAnterior > 0 ? ((gastosActual - gastosAnterior) / gastosAnterior) * 100 : 0;
-  const variacionUtilidad = utilidadAnterior > 0 ? ((utilidadActual - utilidadAnterior) / utilidadAnterior) * 100 : 0;
-  
-  return {
-    ventas: { actual: ventasActual, anterior: ventasAnterior, variacion: variacionVentas },
-    gastos: { actual: gastosActual, anterior: gastosAnterior, variacion: variacionGastos },
-    utilidad: { actual: utilidadActual, anterior: utilidadAnterior, variacion: variacionUtilidad }
-  };
-}, [movimientos, usuarioActual, puedeAccederAFuncion, obtenerFechaLimiteHistorial]);
+  }, [movimientos, usuarioActual, puedeAccederAFuncion, obtenerFechaLimiteHistorial]);
 
-const variaciones = calcularVariacionMensual();
+  const variaciones = calcularVariacionMensual();
 
-// ============================================================
-// PUNTO DE EQUILIBRIO
-// ============================================================
-const calcularPuntoEquilibrio = useCallback(() => {
-  if (!usuarioActual?.uid) return { costosFijos: 0, margenBruto: 0, puntoEquilibrio: 0, ventasActuales: 0, estaDebajo: false };
-  if (!puedeAccederAFuncion('puedeVerPuntoEquilibrio')) {
-    return { costosFijos: 0, margenBruto: 0, puntoEquilibrio: 0, ventasActuales: 0, estaDebajo: false };
-  }
-  
-  const hoy = new Date();
-  const primerDiaMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-  const fechaLimite = obtenerFechaLimiteHistorial();
-  
-  const movimientosMes = movimientos.filter(m => {
-    if (!m.fecha || m.userId !== usuarioActual.uid) return false;
-    const fechaMov = new Date(m.fecha);
-    return fechaMov >= primerDiaMes && fechaMov <= hoy && fechaMov >= fechaLimite;
-  });
-  
-  const categoriasFijas = ['GASTO_FIJO', 'Nómina', 'Servicios', 'Arriendo'];
-  const costosFijos = movimientosMes
-    .filter(m => m.tipo === 'egreso' && (categoriasFijas.includes(m.categoria) || m.categoria === 'Gasto Fijo'))
-    .reduce((sum, m) => sum + m.valor, 0);
-  
-  const gastosTotalesMes = movimientosMes
-    .filter(m => m.tipo === 'egreso')
-    .reduce((sum, m) => sum + m.valor, 0);
-  const costosFijosReales = costosFijos > 0 ? costosFijos : gastosTotalesMes * 0.3;
-  
-  const ventasMes = movimientosMes
-    .filter(m => m.tipo === 'ingreso')
-    .reduce((sum, m) => sum + m.valor, 0);
-  const utilidadMes = ventasMes - gastosTotalesMes;
-  const margenBruto = ventasMes > 0 ? (utilidadMes / ventasMes) * 100 : 0;
-  
-  let puntoEquilibrio = 0;
-  if (margenBruto > 0) {
-    puntoEquilibrio = costosFijosReales / (margenBruto / 100);
-  }
-  
-  return {
-    costosFijos: costosFijosReales,
-    margenBruto: margenBruto,
-    puntoEquilibrio: puntoEquilibrio,
-    ventasActuales: ventasMes,
-    estaDebajo: ventasMes > 0 && puntoEquilibrio > 0 && ventasMes < puntoEquilibrio
-  };
-}, [movimientos, usuarioActual, puedeAccederAFuncion, obtenerFechaLimiteHistorial]);
+  // ============================================================
+  // PUNTO DE EQUILIBRIO
+  // ============================================================
+  const calcularPuntoEquilibrio = useCallback(() => {
+    if (!usuarioActual?.uid) return { costosFijos: 0, margenBruto: 0, puntoEquilibrio: 0, ventasActuales: 0, estaDebajo: false };
+    if (!puedeAccederAFuncion('puedeVerPuntoEquilibrio')) {
+      return { costosFijos: 0, margenBruto: 0, puntoEquilibrio: 0, ventasActuales: 0, estaDebajo: false };
+    }
+    
+    const hoy = new Date();
+    const primerDiaMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const fechaLimite = obtenerFechaLimiteHistorial();
+    
+    const movimientosMes = movimientos.filter(m => {
+      if (!m.fecha || m.userId !== usuarioActual.uid) return false;
+      const fechaMov = new Date(m.fecha);
+      return fechaMov >= primerDiaMes && fechaMov <= hoy && fechaMov >= fechaLimite;
+    });
+    
+    const categoriasFijas = ['GASTO_FIJO', 'Nómina', 'Servicios', 'Arriendo'];
+    const costosFijos = movimientosMes
+      .filter(m => m.tipo === 'egreso' && (categoriasFijas.includes(m.categoria) || m.categoria === 'Gasto Fijo'))
+      .reduce((sum, m) => sum + m.valor, 0);
+    
+    const gastosTotalesMes = movimientosMes
+      .filter(m => m.tipo === 'egreso')
+      .reduce((sum, m) => sum + m.valor, 0);
+    const costosFijosReales = costosFijos > 0 ? costosFijos : gastosTotalesMes * 0.3;
+    
+    const ventasMes = movimientosMes
+      .filter(m => m.tipo === 'ingreso')
+      .reduce((sum, m) => sum + m.valor, 0);
+    const utilidadMes = ventasMes - gastosTotalesMes;
+    const margenBruto = ventasMes > 0 ? (utilidadMes / ventasMes) * 100 : 0;
+    
+    let puntoEquilibrio = 0;
+    if (margenBruto > 0) {
+      puntoEquilibrio = costosFijosReales / (margenBruto / 100);
+    }
+    
+    return {
+      costosFijos: costosFijosReales,
+      margenBruto: margenBruto,
+      puntoEquilibrio: puntoEquilibrio,
+      ventasActuales: ventasMes,
+      estaDebajo: ventasMes > 0 && puntoEquilibrio > 0 && ventasMes < puntoEquilibrio
+    };
+  }, [movimientos, usuarioActual, puedeAccederAFuncion, obtenerFechaLimiteHistorial]);
 
-const puntoEquilibrio = calcularPuntoEquilibrio();
+  const puntoEquilibrio = calcularPuntoEquilibrio();
 
   // ============================================================
   // ROTACIÓN DE INVENTARIO
@@ -3132,7 +2924,7 @@ const puntoEquilibrio = calcularPuntoEquilibrio();
   // ============================================================
   // DETECCIÓN DE ANOMALÍAS
   // ============================================================
-   const detectarAnomaliasProductos = useCallback(() => {
+  const detectarAnomaliasProductos = useCallback(() => {
     if (!usuarioActual?.uid) return [];
     if (!puedeAccederAFuncion('puedeVerAnomalias')) return [];
     
@@ -3221,7 +3013,7 @@ const puntoEquilibrio = calcularPuntoEquilibrio();
   const [sobrecostosProveedores, setSobrecostosProveedores] = useState([]);
   const [ahorroPotencial, setAhorroPotencial] = useState(0);
 
-   // ============================================================
+  // ============================================================
   // 🚀 NUEVO: AUDITORÍA DE SOBRECOSTOS DE PROVEEDORES (Business/Elite)
   // ============================================================
   useEffect(() => {
@@ -3252,23 +3044,23 @@ const puntoEquilibrio = calcularPuntoEquilibrio();
   // ONBOARDING - Verificar si el usuario necesita completar onboarding
   // ============================================================
   // ✅ CORREGIDO - Solo se ejecuta UNA VEZ cuando el componente se monta
-// useEffect(() => {
-//   let isMounted = true;
-//   
-//   const verificarOnboarding = () => {
-//     if (usuarioActual && usuarioActual.onboardingCompletado !== true && isMounted) {
-//       setMostrarOnboarding(true);
-//     } else if (isMounted) {
-//       setMostrarOnboarding(false);
-//     }
-//   };
-//   
-//   verificarOnboarding();
-//   
-//   return () => {
-//     isMounted = false;
-//   };
-// }, []); // ✅ ARRAY VACÍO
+  // useEffect(() => {
+  //   let isMounted = true;
+  //   
+  //   const verificarOnboarding = () => {
+  //     if (usuarioActual && usuarioActual.onboardingCompletado !== true && isMounted) {
+  //       setMostrarOnboarding(true);
+  //     } else if (isMounted) {
+  //       setMostrarOnboarding(false);
+  //     }
+  //   };
+  //   
+  //   verificarOnboarding();
+  //   
+  //   return () => {
+  //     isMounted = false;
+  //   };
+  // }, []); // ✅ ARRAY VACÍO
 
   // ============================================================
   // MANEJAR GUARDADO CON VENCIMIENTO
@@ -3315,9 +3107,9 @@ const puntoEquilibrio = calcularPuntoEquilibrio();
     setInputValue('');
   };
 
-  // ============================================================
-  // RENDERIZADO CONDICIONAL
-  // ============================================================
+// ============================================================
+// RENDERIZADO CONDICIONAL
+// ============================================================
   
   if (cargandoAuth) {
     return (
@@ -3328,116 +3120,137 @@ const puntoEquilibrio = calcularPuntoEquilibrio();
   }
 
   if (!usuarioActual) {
-  return (
-    <PantallaLogin
-      t={t}
-      idioma={idioma}
-      onChangeIdioma={cambiarIdioma}
-      moneda={moneda}
-      errorAuth={errorAuth}
-      validationMessage={validationMessage}
-      esRegistro={esRegistro}
-      emailLogin={emailLogin}
-      setEmailLogin={setEmailLogin}
-      passwordLogin={passwordLogin}
-      setPasswordLogin={setPasswordLogin}
-      showPassword={showPassword}
-      setShowPassword={setShowPassword}
-      confirmPassword={confirmPassword}
-      setConfirmPassword={setConfirmPassword}
-      showConfirmPassword={showConfirmPassword}
-      setShowConfirmPassword={setShowConfirmPassword}
-      nombreRegistro={nombreRegistro}
-      setNombreRegistro={setNombreRegistro}
-      planSeleccionado={planSeleccionado}
-      setPlanSeleccionado={setPlanSeleccionado}
-      modalidadSeleccionada={modalidadSeleccionada}
-      setModalidadSeleccionada={setModalidadSeleccionada}
-      aceptaTerminos={aceptaTerminos}
-      setAceptaTerminos={setAceptaTerminos}
-      handleRegistro={handleRegistro}
-      handleLogin={handleLogin}
-      setEsRegistro={setEsRegistro}
-      setErrorAuth={setErrorAuth}
-      reenviarVerificacion={reenviarVerificacion}
-      handleResetPassword={handleResetPassword}
-    />
-  );
-}
+    return (
+      <PantallaLogin
+        t={t}
+        idioma={idioma}
+        onChangeIdioma={cambiarIdioma}
+        moneda={moneda}
+        errorAuth={errorAuth}
+        validationMessage={validationMessage}
+        esRegistro={esRegistro}
+        emailLogin={emailLogin}
+        setEmailLogin={setEmailLogin}
+        passwordLogin={passwordLogin}
+        setPasswordLogin={setPasswordLogin}
+        showPassword={showPassword}
+        setShowPassword={setShowPassword}
+        confirmPassword={confirmPassword}
+        setConfirmPassword={setConfirmPassword}
+        showConfirmPassword={showConfirmPassword}
+        setShowConfirmPassword={setShowConfirmPassword}
+        nombreRegistro={nombreRegistro}
+        setNombreRegistro={setNombreRegistro}
+        planSeleccionado={planSeleccionado}
+        setPlanSeleccionado={setPlanSeleccionado}
+        modalidadSeleccionada={modalidadSeleccionada}
+        setModalidadSeleccionada={setModalidadSeleccionada}
+        aceptaTerminos={aceptaTerminos}
+        setAceptaTerminos={setAceptaTerminos}
+        handleRegistro={handleRegistro}
+        handleLogin={handleLogin}
+        setEsRegistro={setEsRegistro}
+        setErrorAuth={setErrorAuth}
+        reenviarVerificacion={reenviarVerificacion}
+        handleResetPassword={handleResetPassword}
+      />
+    );
+  }
 
-    // ✅ Dashboard principal - REEMPLAZADO POR COMPONENTE Dashboard
-  return (
-    <Dashboard
-      usuarioActual={usuarioActual}
-      movimientos={movimientos}
-      inventario={inventario}
-      cuentasPorPagar={cuentasPorPagar}
-      isLoading={isLoading}
-      error={error}
-      validationMessage={validationMessage}
-      setValidationMessage={setValidationMessage}
-      setError={setError}
-      generandoReporte={generandoReporte}
-      setGenerandoReporte={setGenerandoReporte}
-      ventasTotales={ventasTotales}
-      gastosTotales={gastosTotales}
-      utilidadEstimada={utilidadEstimada}
-      margen={margen}
-      saldoCaja={saldoCaja}
-      diasCubiertos={diasCubiertos}
-      margenNeto={margenNeto}
-      diasInactividad={diasInactividad}
-      productosEstrella={productosEstrella}
-      productosHueso={productosHueso}
-      gastosFijosMensuales={gastosFijosMensuales}
-      tendenciaVentas={tendenciaVentas}
-      valoresAtipicos={valoresAtipicos}
-      inconsistenciaSaldo={inconsistenciaSaldo}
-      mostrarLogsEliminaciones={mostrarLogsEliminaciones}
-      setMostrarLogsEliminaciones={setMostrarLogsEliminaciones}
-      logsEliminaciones={logsEliminaciones}
-      variaciones={variaciones}
-      moneda={moneda}
-      setGastosFijosMensuales={setGastosFijosMensuales}
-      setMostrarConfigModal={setMostrarConfigModal}
-      setModalUpgradeOpen={setModalUpgradeOpen}
-      setFuncionBloqueada={setFuncionBloqueada}
-      exportarACSV={exportarACSV}
-      puedeAccederAFuncion={puedeAccederAFuncion}
-      subiendoArchivo={subiendoArchivo}
-      handleFileUpload={handleFileUpload}
-      setModalReporteAbierto={setModalReporteAbierto}
-      handleGenerarReporte={handleGenerarReporte}
-      modalReporteAbierto={modalReporteAbierto}
-      setModalReporteAbierto={setModalReporteAbierto}
-      setShowProduccion={setShowProduccion}
-      showProduccion={showProduccion}
-      setShowRegistroManual={setShowRegistroManual}
-      showRegistroManual={showRegistroManual}
-      setInventario={setInventario}
-      setMovimientos={setMovimientos}
-      guardarProductoEnCatalogo={guardarProductoEnCatalogo}
-      calcularDiasParaVencer={calcularDiasParaVencer}
-      formatearValor={formatearValor}
-      handleDelete={handleDelete}
-      mostrarCheckout={mostrarCheckout}
-      setMostrarCheckout={setMostrarCheckout}
-      planSeleccionadoPago={planSeleccionadoPago}
-      setPlanSeleccionadoPago={setPlanSeleccionadoPago}
-      modalUpgradeOpen={modalUpgradeOpen}
-      setModalUpgradeOpen={setModalUpgradeOpen}
-      funcionBloqueada={funcionBloqueada}
-      mostrarModalVencimiento={mostrarModalVencimiento}
-      setMostrarModalVencimiento={setMostrarModalVencimiento}
-      handleGuardarConVencimiento={handleGuardarConVencimiento}
-      handleSaltarVencimiento={handleSaltarVencimiento}
-      productoPendiente={productoPendiente}
-      resumenFinanciero={resumenFinanciero}
-      diagnosticoBienvenida={diagnosticoBienvenida}
-      datosGrafico={datosGrafico}
-      setShowAuditoria={setShowAuditoria}
-      showAuditoria={showAuditoria}
-    />
+  // ✅ Dashboard principal CON ExecutiveReport
+return (
+    <div className="min-h-screen bg-[#0f172a]">
+      <div className="container mx-auto px-4 py-6">
+        {/* Dashboard principal */}
+        <Dashboard
+usuarioActual={usuarioActual}
+          movimientos={movimientos}
+          inventario={inventario}
+          cuentasPorPagar={cuentasPorPagar}
+          isLoading={isLoading}
+          error={error}
+          validationMessage={validationMessage}
+          setValidationMessage={setValidationMessage}
+          setError={setError}
+          generandoReporte={generandoReporte}
+          setGenerandoReporte={setGenerandoReporte}
+          ventasTotales={ventasTotales}
+          gastosTotales={gastosTotales}
+          utilidadEstimada={utilidadEstimada}
+          margen={margen}
+          saldoCaja={saldoCaja}
+          diasCubiertos={diasCubiertos}
+          margenNeto={margenNeto}
+          diasInactividad={diasInactividad}
+          productosEstrella={productosEstrella}
+          productosHueso={productosHueso}
+          gastosFijosMensuales={gastosFijosMensuales}
+          tendenciaVentas={tendenciaVentas}
+          valoresAtipicos={valoresAtipicos}
+          inconsistenciaSaldo={inconsistenciaSaldo}
+          mostrarLogsEliminaciones={mostrarLogsEliminaciones}
+          setMostrarLogsEliminaciones={setMostrarLogsEliminaciones}
+          logsEliminaciones={logsEliminaciones}
+          variaciones={variaciones}
+          moneda={moneda}
+          setGastosFijosMensuales={setGastosFijosMensuales}
+          setMostrarConfigModal={setMostrarConfigModal}
+          setFuncionBloqueada={setFuncionBloqueada}
+          exportarACSV={exportarACSV}
+          puedeAccederAFuncion={puedeAccederAFuncion}
+          subiendoArchivo={subiendoArchivo}
+          handleFileUpload={handleFileUpload}
+          modalReporteAbierto={modalReporteAbierto}
+          setModalReporteAbierto={setModalReporteAbierto}
+          handleGenerarReporte={handleGenerarReporte}
+          setShowProduccion={setShowProduccion}
+          showProduccion={showProduccion}
+          setShowRegistroManual={setShowRegistroManual}
+          showRegistroManual={showRegistroManual}
+          setInventario={setInventario}
+          setMovimientos={setMovimientos}
+          guardarProductoEnCatalogo={guardarProductoEnCatalogo}
+          calcularDiasParaVencer={calcularDiasParaVencer}
+          formatearValor={formatearValor}
+          handleDelete={handleDelete}
+          mostrarCheckout={mostrarCheckout}
+          setMostrarCheckout={setMostrarCheckout}
+          planSeleccionadoPago={planSeleccionadoPago}
+          setPlanSeleccionadoPago={setPlanSeleccionadoPago}
+          modalUpgradeOpen={modalUpgradeOpen}
+          setModalUpgradeOpen={setModalUpgradeOpen}
+          funcionBloqueada={funcionBloqueada}
+          mostrarModalVencimiento={mostrarModalVencimiento}
+          setMostrarModalVencimiento={setMostrarModalVencimiento}
+          handleGuardarConVencimiento={handleGuardarConVencimiento}
+          handleSaltarVencimiento={handleSaltarVencimiento}
+          productoPendiente={productoPendiente}
+          resumenFinanciero={resumenFinanciero}
+          diagnosticoBienvenida={diagnosticoBienvenida}
+          datosGrafico={datosGrafico}
+          setShowAuditoria={setShowAuditoria}
+          showAuditoria={showAuditoria}
+          dictamenGeneral={dictamenGeneral}
+        />
+
+        {/* ✅ ExecutiveReport - Componente de reportes ejecutivos - COMENTADO PARA ELIMINAR DUPLICADO
+        <ExecutiveReport
+          ventasTotales={ventasTotales}
+          gastosTotales={gastosTotales}
+          utilidadEstimada={utilidadEstimada}
+          onUpgradeClick={() => setModalUpgradeOpen(true)}
+          usuarioActual={usuarioActual}
+          movimientos={movimientos}
+          procesosProduccion={[]}
+          cuentasPorPagar={cuentasPorPagar}
+          inventario={inventario}
+          userPlan={usuarioActual?.plan || 'starter'}
+          hasGeneratedConsolidated={false}
+          onUpdateStarterFlag={() => {}}
+        />
+        */}
+      </div>
+    </div>
   );
 };
 
